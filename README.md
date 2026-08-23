@@ -14,6 +14,19 @@ Bilddatei.
 
 Doppelklick auf `index.html`.
 
+Es gibt zwei gleichwertige Fassungen:
+
+| Datei | wofür |
+|---|---|
+| `index.html` + `css/` + `js/` | zum Weiterentwickeln — hier wird gearbeitet |
+| `pixelarena-einzeldatei.html` | alles in **einer** Datei, zum Weitergeben und Hochladen |
+
+Die Einzeldatei baut man nach jeder Änderung neu mit:
+
+```bash
+python3 bauen.py
+```
+
 Für das **Duell zu zweit** sollte die Seite über einen Webserver laufen
 (WebRTC mag `file://` nicht überall). Am einfachsten:
 
@@ -133,6 +146,7 @@ tatsächlich in nichts nach.
 | `js/anzeige.js` | Darstellung, Funken, Anzeigen |
 | `js/netz.js` | Freunde, IDs, Verbindung |
 | `js/spiel.js` | Ablauf und Schleife |
+| `bauen.py` | packt alles in `pixelarena-einzeldatei.html` |
 
 Willst du etwas an der Balance ändern, brauchst du nur `js/waffen.js`.
 Alle Zeiten dort sind Bilder bei 60 Bildern je Sekunde.
