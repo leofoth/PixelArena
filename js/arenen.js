@@ -269,6 +269,116 @@ const ARENEN = (() => {
   }
 
   /* ============================================================
+     4 — MOND
+     Kaum Schwerkraft: Sprünge tragen fast doppelt so hoch und
+     man schwebt spürbar länger in der Luft.
+     ============================================================ */
+  function mond(c) {
+    const rnd = zufall(4404);
+
+    // Schwarzer Himmel — kein Dunst, keine Streuung
+    px(c, '#04040a', 0, 0, BREITE, HOEHE);
+    streifen(c, 0, 0, BREITE, 170, '#04040a', '#100d1e', 6);
+
+    // Sterne
+    for (let i = 0; i < 210; i++) {
+      const sx = rnd() * BREITE, sy = rnd() * 190, h = rnd();
+      px(c, h > 0.92 ? '#ffffff' : h > 0.6 ? '#cfd6ea' : '#7b829a', sx, sy);
+      if (h > 0.985) { px(c, '#ffffff', sx - 1, sy); px(c, '#ffffff', sx + 1, sy); px(c, '#ffffff', sx, sy - 1); px(c, '#ffffff', sx, sy + 1); }
+    }
+
+    // Die Erde steht am Himmel
+    const ex = 386, ey = 54, er = 27;
+    for (let y = -er; y <= er; y++) for (let x = -er; x <= er; x++) {
+      const d = x * x + y * y;
+      if (d > er * er) continue;
+      // Kontinente über ein paar feste Klumpen
+      const k = Math.sin(x * 0.17 + y * 0.09) + Math.sin(y * 0.21 - x * 0.06) * 0.8;
+      let f = k > 0.55 ? '#3f7a4a' : '#27579e';
+      if (k > 1.15) f = '#5c9a5a';
+      if (y < -er + 6 || y > er - 6) f = '#dfe6f0';               // Polkappen
+      if (x > er * 0.35) f = k > 0.55 ? '#2c5636' : '#1a3b6e';    // Nachtseite
+      if (x > er * 0.72) f = '#0d1f3c';
+      px(c, f, ex + x, ey + y);
+    }
+    px(c, '#8fb4e8', ex - er, ey - 2, 2, 4);
+
+    // Ferne Kraterberge am Horizont
+    const bergY = 186;
+    for (let x = 0; x < BREITE; x++) {
+      const h = 14 + Math.sin(x * 0.021) * 9 + Math.sin(x * 0.061 + 2) * 5 + Math.sin(x * 0.011) * 7;
+      px(c, '#2b2b36', x, bergY - h, 1, BODEN - bergY + h);
+      px(c, '#3a3a48', x, bergY - h, 1, 2);
+    }
+
+    // Regolith
+    px(c, '#5c5c68', 0, BODEN, BREITE, HOEHE - BODEN);
+    streifen(c, 0, BODEN, BREITE, 26, '#6e6e7c', '#4a4a56', 6);
+    sprenkeln(c, '#7d7d8c', 0, BODEN, BREITE, HOEHE - BODEN, 0.05, rnd);
+    sprenkeln(c, '#42424e', 0, BODEN, BREITE, HOEHE - BODEN, 0.05, rnd);
+    px(c, '#8a8a99', 0, BODEN, BREITE, 1);
+
+    // Krater im Boden
+    for (let i = 0; i < 9; i++) {
+      const kx = 20 + rnd() * 440, ky = BODEN + 8 + rnd() * 30, kr = 5 + rnd() * 9;
+      for (let x = -kr; x <= kr; x++) {
+        const dy = Math.round(Math.sqrt(Math.max(0, kr * kr - x * x)) * 0.45);
+        px(c, '#43434f', kx + x, ky - dy, 1, dy * 2);
+        px(c, '#7d7d8c', kx + x, ky - dy, 1, 1);
+      }
+    }
+
+    // Fußspuren — jemand war schon hier
+    for (let i = 0; i < 8; i++) px(c, '#4a4a56', 60 + i * 22, BODEN + 34 + (i % 2) * 5, 4, 2);
+  }
+
+  /* ============================================================
+     5 — AIR FIGHT
+     Eine Plattform im Nichts. Wer herunterfällt, ist sofort tot.
+     ============================================================ */
+  function luftkampf(c) {
+    const rnd = zufall(5505);
+
+    streifen(c, 0, 0, BREITE, HOEHE, '#2f7fc4', '#bfe4f2', 12);
+    streifen(c, 0, HOEHE - 70, BREITE, 70, '#bfe4f2', '#f0dcb4', 5);
+
+    // Sonne mit Hof
+    for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) {
+      const d = x * x + y * y;
+      if (d <= 121) px(c, d > 78 ? '#f6e29a' : '#fdf6d2', 74 + x, 44 + y);
+    }
+
+    // Fest gemalte Wolkenbänke im Hintergrund (die vorderen bewegen sich)
+    const wolke = (wx, wy, s, hell) => {
+      for (let i = 0; i < 7; i++) {
+        const bx = wx + i * s * 3;
+        const b = s * 7 - Math.abs(i - 3) * s;
+        const oy = wy - Math.abs(i - 3) * 2;
+        px(c, hell ? '#ffffff' : '#dceaf4', bx, oy, b, s * 3);
+        px(c, hell ? '#d4e6f4' : '#b6cfe2', bx, oy + s * 3, b, s);
+      }
+    };
+    wolke(-20, 90, 4, false); wolke(300, 62, 5, true); wolke(150, 130, 3, false);
+    wolke(380, 150, 4, true); wolke(40, 186, 5, true); wolke(230, 210, 6, false);
+
+    // Ferne schwebende Inseln
+    const insel = (ix, iy, b) => {
+      px(c, '#6a8f4a', ix, iy, b, 3);
+      px(c, '#8f6a42', ix, iy + 3, b, 3);
+      for (let i = 0; i < b / 2; i++) {
+        const w = Math.max(1, b - i * 2);
+        px(c, i > b / 5 ? '#5d4530' : '#7a5a3c', ix + (b - w) / 2, iy + 6 + i, w, 1);
+      }
+    };
+    insel(36, 120, 26); insel(408, 96, 20); insel(268, 168, 16);
+
+    // Vögel
+    for (const [bx, by] of [[130, 70], [140, 78], [154, 66], [330, 118], [342, 126]]) {
+      px(c, '#3d4a56', bx, by, 2, 1); px(c, '#3d4a56', bx + 2, by - 1, 2, 1); px(c, '#3d4a56', bx + 4, by, 2, 1);
+    }
+  }
+
+  /* ============================================================
      Die Arenen selbst
      ============================================================ */
 
@@ -305,6 +415,33 @@ const ARENEN = (() => {
       ],
       fackeln: [[122, 96], [358, 96], [240, 120]],
       staub: { farbe: '#7fe0b4', anzahl: 20 },
+    },
+    {
+      id: 'mond', name: 'Mond', wo: 'auf dem Mond', untertitel: 'Kaum Schwerkraft — Sprünge tragen doppelt so weit',
+      malen: mond, licht: '#cfd6ea',
+      schwerkraft: 0.55,      // Anteil der normalen Schwerkraft
+      maxFall: 7.5,           // man sinkt spürbar langsamer
+      podeste: [
+        { x: 62,  y: 158, b: 68 },
+        { x: 350, y: 158, b: 68 },
+        { x: 206, y: 108, b: 68 },
+      ],
+      fackeln: [],
+      staub: { farbe: '#9aa3b5', anzahl: 10 },
+    },
+    {
+      id: 'luftkampf', name: 'Air Fight', wo: 'über den Wolken', untertitel: 'Eine Plattform im Nichts — wer fällt, ist tot',
+      malen: luftkampf, licht: '#ffffff',
+      abgrund: true,          // kein Boden, kein Rand — nur die Plattformen
+      wolken: true,
+      start: [176, 304],
+      podeste: [
+        { x: 108, y: 198, b: 264 },   // die große Kampffläche
+        { x: 46,  y: 138, b: 62 },    // zwei Vorsprünge, riskant zu erreichen
+        { x: 372, y: 138, b: 62 },
+      ],
+      fackeln: [],
+      staub: { farbe: '#ffffff', anzahl: 14 },
     },
   ];
 
@@ -348,6 +485,31 @@ const ARENEN = (() => {
       for (let z = 0; z < p.b; z += 13) px(c, '#3b3945', p.x + z, p.y, 1, h);
       px(c, '#494753', p.x + 2, p.y + h + 2, p.b - 4, BODEN - p.y - h - 2);
       px(c, '#3b3945', p.x + 2, p.y + h + 2, 2, BODEN - p.y - h - 2);
+    } else if (arena === 'mond') {
+      // Felsplatte auf einem schmalen Sockel
+      px(c, '#3a3a48', p.x, p.y, p.b, h + 3);
+      px(c, '#8a8a99', p.x, p.y, p.b, 2);
+      px(c, '#6e6e7c', p.x, p.y + 2, p.b, 5);
+      px(c, '#4a4a56', p.x, p.y + 7, p.b, 5);
+      for (let z = 5; z < p.b; z += 17) px(c, '#42424e', p.x + z, p.y + 2, 1, h);
+      px(c, '#4a4a56', p.x + p.b / 2 - 7, p.y + h + 3, 14, BODEN - p.y - h - 3);
+      px(c, '#5c5c68', p.x + p.b / 2 - 7, p.y + h + 3, 4, BODEN - p.y - h - 3);
+    } else if (arena === 'luftkampf') {
+      // Grasnarbe oben, darunter ein auslaufender Felskeil
+      px(c, '#7fb04a', p.x, p.y, p.b, 3);
+      px(c, '#5d8f38', p.x, p.y + 3, p.b, 2);
+      px(c, '#8f6a42', p.x, p.y + 5, p.b, 4);
+      px(c, '#6b4a2c', p.x, p.y + 9, p.b, 3);
+      // ein paar Grasbüschel auf der Kante
+      for (let z = 3; z < p.b; z += 11) px(c, '#94c85a', p.x + z, p.y - 1, 2, 1);
+      const tiefe = Math.min(58, p.b * 0.42);
+      for (let i = 0; i < tiefe; i++) {
+        const w = Math.max(2, p.b - i * (p.b / tiefe));
+        const x = p.x + (p.b - w) / 2;
+        px(c, i > tiefe * 0.45 ? '#4a3423' : '#5d4530', x, p.y + 12 + i, w, 1);
+        px(c, '#3a2819', x + w - 1, p.y + 12 + i, 1, 1);
+        if (i % 7 === 0 && w > 8) px(c, '#6b4a2c', x + 2, p.y + 12 + i, 3, 1);
+      }
     } else {
       px(c, '#1b1724', p.x, p.y, p.b, h + 3);
       px(c, '#564d6e', p.x, p.y, p.b, 3);
@@ -360,6 +522,25 @@ const ARENEN = (() => {
 
   /* --- Bewegtes: Fackeln, Staub, Publikum ------------------- */
   function beleben(ctx, arena, t) {
+    // Wolken ziehen vorbei — nur beim Luftkampf
+    if (arena.wolken) {
+      const zug = (y, s, tempo, alpha) => {
+        ctx.globalAlpha = alpha;
+        for (let k = 0; k < 3; k++) {
+          const wx = ((k * 190 + t * tempo) % (BREITE + 160)) - 80;
+          for (let i = 0; i < 7; i++) {
+            const bx = wx + i * s * 3, b = s * 7 - Math.abs(i - 3) * s;
+            const oy = y - Math.abs(i - 3) * 2;
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(bx | 0, oy | 0, b | 0, s * 3);
+            ctx.fillStyle = '#cfe2ee'; ctx.fillRect(bx | 0, (oy + s * 3) | 0, b | 0, s);
+          }
+        }
+        ctx.globalAlpha = 1;
+      };
+      zug(58, 4, 0.10, 0.5);
+      zug(232, 7, 0.26, 0.85);      // dicht unter der Plattform — betont die Höhe
+    }
+
     // Fackeln
     for (const [fx, fy] of arena.fackeln) {
       px(ctx, '#4a3524', fx - 1, fy, 3, 12);

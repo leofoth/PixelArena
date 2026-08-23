@@ -56,6 +56,25 @@ const ANZEIGE = (() => {
     if (ev.t === 'luftsprung') {
       for (let i = 0; i < 12; i++) { const a = zuf(0, Math.PI); teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * 2, vy: Math.abs(Math.sin(a)) * 1.6, leben: zuf(8, 18), max: 18, g: 0.02, farbe: ['#e2e9f4', '#9aa3b5'] }); }
     }
+    if (ev.t === 'sturz') {
+      // Ins Nichts gefallen — ein Wisch nach unten statt einer Blutwolke
+      for (let i = 0; i < 26; i++) {
+        teilchen.push({
+          x: ev.x + zuf(-8, 8), y: ev.y - zuf(0, 30),
+          vx: zuf(-1.2, 1.2), vy: zuf(1.5, 5), leben: zuf(18, 40), max: 40, g: 0.1,
+          farbe: ['#ffffff', '#cfe2ee', '#9aa3b5'],
+        });
+      }
+      zahlen.push({ x: ev.x, y: ev.y - 40, wert: 'ABGESTUERZT', leben: 70, geblockt: true });
+      ruck = 7; blitzSchirm = 4;
+    }
+    if (ev.t === 'losgerissen') {
+      for (let i = 0; i < 16; i++) {
+        const a = zuf(-Math.PI, Math.PI);
+        teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2.4, leben: zuf(10, 22), max: 22, g: 0.03, farbe: ['#ffffff', '#8fe0ff'] });
+      }
+      zahlen.push({ x: ev.x, y: ev.y - 8, wert: 'LOSGERISSEN', leben: 40, gut: true });
+    }
     if (ev.t === 'tod') {
       for (let i = 0; i < 30; i++) { const a = zuf(-Math.PI, Math.PI); teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * zuf(1, 4.5), vy: Math.sin(a) * zuf(1, 3.5) - 1, leben: zuf(24, 52), max: 52, g: 0.2, farbe: ['#d8484a', '#a8342f', '#f4f8ff'] }); }
       ruck = 9; blitzSchirm = 6;
@@ -78,8 +97,15 @@ const ANZEIGE = (() => {
 
   /* ---------- Kämpfer mit Zubehör ---------- */
 
-  function schattenMalen(c, f) {
-    const boden = BODEN;
+  /* Der Schatten fällt auf das, was unter der Figur liegt — beim
+     Luftkampf also auf die Plattform und sonst nirgendwohin. */
+  function schattenMalen(c, f, arena) {
+    let boden = arena.abgrund ? null : BODEN;
+    for (const p of arena.podeste) {
+      if (f.x < p.x - 2 || f.x > p.x + p.b + 2) continue;
+      if (p.y >= f.y - 2 && (boden === null || p.y < boden)) boden = p.y;
+    }
+    if (boden === null) return;
     c.globalAlpha = 0.26;
     c.fillStyle = '#000000';
     const b = 16 - Math.min(10, Math.max(0, (boden - f.y) * 0.06));
@@ -87,8 +113,8 @@ const ANZEIGE = (() => {
     c.globalAlpha = 1;
   }
 
-  function kaempferMalen(c, f, team) {
-    if (f.st !== 'tot') schattenMalen(c, f);
+  function kaempferMalen(c, f, team, arena) {
+    if (f.st !== 'tot') schattenMalen(c, f, arena);
     const opts = {};
     if (f.blitz > 0) { opts.blitz = true; opts.blitzFarbe = 'rgba(255,255,255,0.8)'; }
     if (f.betaeubt > 0 && f.blitz <= 0) { opts.blitz = true; opts.blitzFarbe = 'rgba(216,164,65,0.32)'; }
@@ -201,7 +227,7 @@ const ANZEIGE = (() => {
     // Kämpfer — der Tote zuerst, damit der Sieger davor steht
     const reihen = m.kaempfer.map((f, i) => ({ f, team: i === 0 ? 'blau' : 'rot' }))
       .sort((a, b) => (a.f.st === 'tot' ? 0 : 1) - (b.f.st === 'tot' ? 0 : 1));
-    for (const r of reihen) kaempferMalen(c, r.f, r.team);
+    for (const r of reihen) kaempferMalen(c, r.f, r.team, arena);
 
     // Teilchen davor
     for (const p of teilchen) {
@@ -246,9 +272,24 @@ const ANZEIGE = (() => {
       const rest = 186 - m.phaseT;
       const arenaTitel = arena.name.toUpperCase();
       if (rest > 120) {
-        grossText(c, arenaTitel, 96, '#d9a441', 3);
-        SPR.textMitte(c, arena.untertitel.toUpperCase(), BREITE / 2, 126, '#9aa3b5');
-        if (m.modus === 'knockout') SPR.textMitte(c, 'RUNDE ' + m.runde + ' VON 3', BREITE / 2, 140, '#7d8494');
+        // Ein durchgehender Streifen — sonst geht die Schrift im Hintergrund unter
+        const extra = (m.modus === 'random') ? 26 : (m.modus === 'knockout') ? 14 : 0;
+        c.globalAlpha = 0.66;
+        c.fillStyle = '#0d0a12';
+        c.fillRect(0, 88, BREITE, 46 + extra);
+        c.globalAlpha = 1;
+        c.fillStyle = '#d9a441';
+        c.fillRect(0, 88, BREITE, 1);
+        c.fillRect(0, 133 + extra, BREITE, 1);
+
+        grossText(c, arenaTitel, 94, '#d9a441', 3, false);
+        SPR.textMitte(c, arena.untertitel.toUpperCase(), BREITE / 2, 120, '#9aa3b5');
+        if (m.modus === 'knockout') SPR.textMitte(c, 'RUNDE ' + m.runde + ' VON 3', BREITE / 2, 132, '#7d8494');
+        if (m.modus === 'random') {
+          SPR.textMitte(c, 'AUSGELOST', BREITE / 2, 132, '#7d8494');
+          SPR.textMitte(c, WAFFEN[m.kaempfer[0].waffe].kurz + '  GEGEN  ' + WAFFEN[m.kaempfer[1].waffe].kurz,
+                        BREITE / 2, 145, '#d9a441');
+        }
       } else {
         const z = Math.ceil(rest / 40);
         grossText(c, z > 0 ? String(Math.min(3, z)) : 'KAEMPFT', 100, z > 0 ? '#e2e9f4' : '#d8484a', z > 0 ? 5 : 4, false);

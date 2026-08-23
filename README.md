@@ -2,7 +2,7 @@
 
 Ein pixeliger Zweikampf im Browser. Du schickst einem Freund über seine
 **ID** eine Freundschaftsanfrage, forderst ihn zum Duell und schlägst dich
-mit einer von fünf mittelalterlichen Waffen durch drei Arenen.
+mit einer von fünf mittelalterlichen Waffen durch fünf Arenen.
 
 Kein Build, kein Server, keine Abhängigkeiten — `index.html` im Browser
 öffnen reicht. Alle Grafiken entstehen im Code; es gibt keine einzige
@@ -62,23 +62,30 @@ Ohne Freund: **Übung gegen den Computer**.
 
 ---
 
-## Die zwei Modi
+## Die drei Modi
 
 | Modus | Leben | Ablauf |
 |---|---|---|
 | **Wankel** | 500 je Kämpfer | Ein einziger Kampf auf der Arena des Gastgebers. Wer zuerst fällt, verliert. |
 | **Knockout** | 150 je Runde | Bis zu drei Runden, **jede auf einer anderen Arena**. Wer zwei Runden holt, gewinnt (2:0 oder 2:1). |
+| **Random-Duell** | 500 je Kämpfer | Waffe und Arena werden für beide **ausgelost**. Man erfährt erst beim Anpfiff, womit und wo man kämpft. Auch dieselbe Waffe auf beiden Seiten ist möglich. |
 
 ---
 
-## Die drei Arenen
+## Die fünf Arenen
 
-Boden und Wände liegen überall gleich — nur die Podeste unterscheiden
-sich, damit keine Arena von sich aus im Vorteil ist.
+Bei den ersten drei liegen Boden und Wände gleich — nur die Podeste
+unterscheiden sich, damit keine von sich aus im Vorteil ist. Die letzten
+beiden ändern bewusst die Regeln.
 
 - **Kolosseum** — Sand, Sonne, zehntausend Zuschauer. Zwei Säulenstümpfe als Podeste.
 - **Burghof** — Dämmerung über nassem Pflaster. Breites Podest in der Mitte, zwei Simse außen.
-- **Krypta** — Fackeln, Sarkophage, drei Ebenen. Das höchste Podest der drei Arenen.
+- **Krypta** — Fackeln, Sarkophage, drei Ebenen.
+- **Mond** — nur 55 % Schwerkraft: Sprünge tragen **122 statt 65 Pixel** hoch, und
+  man sinkt spürbar langsamer zurück. Lange Flugbahnen, viel Zeit in der Luft.
+- **Air Fight** — eine Plattform über den Wolken, **kein Boden und keine Wände**.
+  Wer heruntergestoßen wird, ist sofort tot. Rückstoß wird hier zur stärksten
+  Waffe: Der Kriegshammer gewinnt Duelle, ohne die Lebensleiste anzurühren.
 
 Podeste sind **nur von oben** begehbar — von unten springst du hindurch.
 
@@ -99,7 +106,9 @@ unterschiedlich aus.
 
 Nachgemessen mit `Bot gegen Bot`, 12 Durchgänge je Paarung und Richtung:
 Siegquoten zwischen **46 % und 53 %** — die Waffen stehen sich also
-tatsächlich in nichts nach.
+tatsächlich in nichts nach. Im Air Fight gilt das nicht: Dort entscheidet
+in rund zwei von drei Duellen ein Absturz, und schwerer Rückstoß schlägt
+alles andere.
 
 ---
 

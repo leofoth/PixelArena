@@ -199,12 +199,29 @@
     });
   }
 
-  function arenaHinweisSetzen(id) {
+  const zufaellig = (liste) => liste[Math.floor(Math.random() * liste.length)];
+  const istZufall = () => S.plan.modus === 'random';
+
+  /* Im Random-Duell würfelt der Gastgeber Arena und beide Waffen aus. */
+  function auslosen() {
+    return {
+      arenaId: zufaellig(ARENEN.liste).id,
+      waffen: [zufaellig(WAFFEN_LISTE), zufaellig(WAFFEN_LISTE)],
+    };
+  }
+
+  function arenaHinweisSetzen() {
     const h = $('#arena-hinweis');
-    if (!h) return;
-    h.textContent = S.plan.modus === 'knockout'
-      ? '— Runde 1; die weiteren Runden laufen auf den anderen beiden Arenen'
-      : '';
+    const zufall = istZufall();
+    if (h) {
+      h.textContent = zufall
+        ? '— wird ausgelost, deine Auswahl zählt hier nicht'
+        : (S.plan.modus === 'knockout'
+            ? '— Runde 1; die weiteren Runden laufen auf zwei anderen Arenen'
+            : '');
+    }
+    $$('#arena-wahl .arena').forEach(e => e.classList.toggle('gesperrt', zufall));
+    $$('#u-arena-wahl .arena').forEach(e => e.classList.toggle('gesperrt', zufall));
   }
 
   /* ============================================================
@@ -298,22 +315,38 @@
 
   function waffenSchirmAuffrischen() {
     const a = ARENEN.nach_id[S.plan.arenaId];
-    const modusText = S.plan.modus === 'wankel'
-      ? 'WANKEL — 500 Leben, ein Kampf'
-      : 'KNOCKOUT — drei Runden, drei Arenen';
+    const modusText = S.plan.modus === 'wankel' ? 'WANKEL — 500 Leben, ein Kampf'
+      : S.plan.modus === 'knockout' ? 'KNOCKOUT — drei Runden, drei Arenen'
+      : 'RANDOM-DUELL — 500 Leben, Waffe und Arena ausgelost';
+    const wo = S.plan.modus === 'random' ? 'Arena: wird ausgelost'
+      : S.plan.modus === 'knockout' ? 'Start ' + a.wo : 'Arena: ' + a.name;
     $('#waffen-unter').textContent =
-      modusText + ' · ' + (S.plan.modus === 'knockout' ? 'Start ' + a.wo : 'Arena: ' + a.name) +
-      (S.art === 'uebung' ? ' · Übung' : ' · gegen ' + S.gegnerName);
+      modusText + ' · ' + wo + (S.art === 'uebung' ? ' · Übung' : ' · gegen ' + S.gegnerName);
     $('#gegner-name').textContent = S.art === 'uebung' ? 'ÜBUNGSGEGNER' : S.gegnerName.toUpperCase();
     gegnerStandSetzen();
-    waffenTextSetzen(S.meineWaffe);
-    $$('#waffen-wahl .waffe').forEach(e => e.classList.toggle('gewaehlt', e.dataset.waffe === S.meineWaffe));
+
+    const zufall = istZufall();
+    $('#waffen-wahl').classList.toggle('weg', zufall);
+    $('#waffen-los').classList.toggle('weg', !zufall);
+    const wt = $('#waffen-text');
+    if (wt) wt.classList.toggle('weg', zufall);
+    $('#s-waffen').querySelector('h2').textContent = zufall ? 'BEREIT MACHEN' : 'WAFFE WÄHLEN';
+
+    if (!zufall) {
+      waffenTextSetzen(S.meineWaffe);
+      $$('#waffen-wahl .waffe').forEach(e => e.classList.toggle('gewaehlt', e.dataset.waffe === S.meineWaffe));
+    }
     $('#k-bereit').textContent = S.meinBereit ? 'WARTE …' : 'BEREIT';
     $('#k-bereit').disabled = S.meinBereit;
   }
 
   function gegnerStandSetzen() {
     const el = $('#gegner-stand');
+    if (istZufall()) {
+      el.textContent = S.gegnerBereit ? 'bereit' : 'macht sich bereit …';
+      el.className = S.gegnerBereit ? 'fertig' : 'wartet';
+      return;
+    }
     if (S.art === 'uebung') { el.textContent = 'wählt zufällig'; el.className = 'wartet'; return; }
     if (S.gegnerBereit) {
       el.textContent = 'bereit' + (S.gegnerWaffe ? ' — ' + WAFFEN[S.gegnerWaffe].name : '');
@@ -331,11 +364,17 @@
     $('#k-bereit').disabled = true;
 
     if (S.art === 'uebung') {
-      const rest = WAFFEN_LISTE.filter(w => w !== S.meineWaffe);
-      S.gegnerWaffe = rest[Math.floor(Math.random() * rest.length)];
+      let arenaId = S.plan.arenaId, meine = S.meineWaffe;
+      if (istZufall()) {
+        const los = auslosen();
+        arenaId = los.arenaId; meine = los.waffen[0]; S.gegnerWaffe = los.waffen[1];
+      } else {
+        const rest = WAFFEN_LISTE.filter(w => w !== S.meineWaffe);
+        S.gegnerWaffe = rest[Math.floor(Math.random() * rest.length)];
+      }
       kampfStarten({
-        modus: S.plan.modus, arenaId: S.plan.arenaId,
-        waffen: [S.meineWaffe, S.gegnerWaffe],
+        modus: S.plan.modus, arenaId,
+        waffen: [meine, S.gegnerWaffe],
         namen: [NETZ.N.ich.name, 'ÜBUNGSGEGNER'],
         samen: Math.floor(Math.random() * 1000),
       }, 'uebung', 0);
@@ -360,9 +399,11 @@
   function pruefeStart() {
     if (S.rolle !== 'gastgeber') return;
     if (!(S.meinBereit && S.gegnerBereit)) return;
+    const los = istZufall() ? auslosen() : null;
     const cfg = {
-      modus: S.plan.modus, arenaId: S.plan.arenaId,
-      waffen: [S.meineWaffe, S.gegnerWaffe || 'langschwert'],
+      modus: S.plan.modus,
+      arenaId: los ? los.arenaId : S.plan.arenaId,
+      waffen: los ? los.waffen : [S.meineWaffe, S.gegnerWaffe || 'langschwert'],
       namen: [NETZ.N.ich.name, S.gegnerName],
       samen: Math.floor(Math.random() * 1000),
     };
@@ -556,10 +597,11 @@
   NETZ.N.beim.einladung = (e) => {
     if (S.lage === 'kampf') { NETZ.senden(e.code, { t: 'einladungAntwort', ok: false, grund: 'kämpft gerade' }); return; }
     const a = ARENEN.nach_id[e.plan.arenaId] || ARENEN.liste[0];
-    const modus = e.plan.modus === 'wankel'
-      ? 'WANKEL — 500 Leben, ein Kampf'
-      : 'KNOCKOUT — drei Runden auf drei Arenen';
-    melden('Duell-Einladung', `${e.name} fordert dich heraus.\n\nModus: ${modus}\nArena: ${a.name} — ${a.untertitel}`, [
+    const modus = e.plan.modus === 'wankel' ? 'WANKEL — 500 Leben, ein Kampf'
+      : e.plan.modus === 'knockout' ? 'KNOCKOUT — drei Runden auf drei Arenen'
+      : 'RANDOM-DUELL — Waffe und Arena werden ausgelost';
+    const arenaZeile = e.plan.modus === 'random' ? 'Arena: wird ausgelost' : `Arena: ${a.name} — ${a.untertitel}`;
+    melden('Duell-Einladung', `${e.name} fordert dich heraus.\n\nModus: ${modus}\n${arenaZeile}`, [
       {
         text: 'ANNEHMEN', haupt: true, tun: () => {
           S.art = 'netz'; S.rolle = 'gast';
@@ -593,6 +635,7 @@
 
   NETZ.N.beim.start = (cfg) => {
     S.plan = { modus: cfg.modus, arenaId: cfg.arenaId };
+    S.meineWaffe = cfg.waffen[1]; S.gegnerWaffe = cfg.waffen[0];
     kampfStarten(cfg, 'gast', 1);
   };
 
@@ -669,7 +712,7 @@
   ARENEN.vorbereiten();
 
   modusBauen($('#modus-wahl'), arenaHinweisSetzen);
-  modusBauen($('#u-modus-wahl'));
+  modusBauen($('#u-modus-wahl'), arenaHinweisSetzen);
   arenenBauen($('#arena-wahl'));
   arenenBauen($('#u-arena-wahl'));
   waffenBauen();

@@ -127,8 +127,8 @@ button.klein{padding:9px 10px; font-size:10px}
 .leer{padding:16px 11px; font-size:11px; color:#5d637a; text-align:center}
 
 /* --- Modus-Karten --- */
-.karten{display:grid; grid-template-columns:1fr 1fr; gap:10px}
-@media (max-width:620px){ .karten{grid-template-columns:1fr} }
+.karten{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+@media (max-width:760px){ .karten{grid-template-columns:1fr} }
 .karte{
   position:relative; text-align:left; padding:14px; line-height:1.55;
   display:block;
@@ -144,7 +144,7 @@ button.klein{padding:9px 10px; font-size:10px}
 .karte.gewaehlt .zahl{color:#4a3a1c}
 
 /* --- Arenenauswahl --- */
-.arenen{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.arenen{display:grid; grid-template-columns:repeat(auto-fit,minmax(146px,1fr)); gap:10px}
 @media (max-width:620px){ .arenen{grid-template-columns:1fr} }
 .arena{padding:0; overflow:hidden; text-align:left}
 .arena canvas{display:block; width:100%; height:auto; image-rendering:pixelated}
@@ -153,7 +153,7 @@ button.klein{padding:9px 10px; font-size:10px}
 .arena em{display:block; font-style:normal; font-size:9px; color:#6b7183; margin-top:3px; line-height:1.5}
 .arena.gewaehlt{border-color:var(--gold)}
 .arena.gewaehlt b{color:var(--gold)}
-.arena.gesperrt{opacity:.45; cursor:not-allowed}
+.arena.gesperrt{opacity:.35; cursor:not-allowed; pointer-events:none}
 
 /* --- Waffenauswahl --- */
 .waffen{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
@@ -217,6 +217,14 @@ kbd{
 }
 
 .weg{display:none !important}
+
+/* --- Hinweis, wenn die Waffe ausgelost wird --- */
+.waffen-los{
+  border:1px solid var(--gold); background:#241d12; padding:20px;
+  text-align:center; margin-bottom:4px;
+}
+.waffen-los b{display:block; font-size:16px; letter-spacing:4px; color:var(--gold); margin-bottom:8px}
+.waffen-los p{font-size:11px; line-height:1.8; color:var(--tinte-leise)}
 
 </style>
 </head>
@@ -315,6 +323,12 @@ kbd{
         <em>Bis zu drei Runden mit je 150 Leben. Wer zwei Runden holt,
           gewinnt — jede Runde auf einer anderen Arena.</em>
       </button>
+      <button class="karte" data-modus="random">
+        <b>RANDOM-DUELL</b>
+        <span class="zahl">?</span>
+        <em>Waffe und Arena werden für beide ausgelost. 500 Leben,
+          ein Kampf — nimm, was du bekommst.</em>
+      </button>
     </div>
 
     <label>ARENA <small id="arena-hinweis"></small></label>
@@ -335,6 +349,11 @@ kbd{
     <p class="unter" id="waffen-unter">—</p>
 
     <div id="waffen-wahl" class="waffen"></div>
+    <div id="waffen-los" class="waffen-los weg">
+      <b>RANDOM-DUELL</b>
+      <p>Waffe und Arena werden ausgelost, sobald beide bereit sind.
+        Was du bekommst, siehst du erst beim Anpfiff.</p>
+    </div>
 
     <div class="waffen-fuss">
       <div class="gegner-stand">
@@ -380,8 +399,15 @@ kbd{
             Moment blockt, lässt den Gegner taumeln.</li>
           <li><b>Blutungen</b> der Dolche wirken weiter, auch wenn du längst
             außer Reichweite bist.</li>
+          <li><b>Zähigkeit:</b> Wer schwer ausholt, lässt sich nicht aus dem
+            Schlag hacken. Die Antwort darauf ist der Schildstoß.</li>
+          <li><b>Losreißen:</b> Nach dem dritten Treffer in Folge reißt man
+            sich los und ist kurz unverwundbar.</li>
           <li>Podeste sind nur von oben begehbar — von unten springst du
             hindurch.</li>
+          <li>Auf dem <b>Mond</b> trägt jeder Sprung fast doppelt so hoch.
+            Im <b>Air Fight</b> gibt es keinen Boden: Wer von der Plattform
+            fällt, ist sofort tot — ein Kriegshammer reicht dafür.</li>
         </ul>
       </div>
     </div>
@@ -402,6 +428,7 @@ kbd{
     <div id="u-modus-wahl" class="karten">
       <button class="karte gewaehlt" data-modus="wankel"><b>WANKEL</b><span class="zahl">500</span><em>Ein Kampf, 500 Leben.</em></button>
       <button class="karte" data-modus="knockout"><b>KNOCKOUT</b><span class="zahl">3</span><em>Drei Runden, drei Arenen.</em></button>
+      <button class="karte" data-modus="random"><b>RANDOM-DUELL</b><span class="zahl">?</span><em>Waffe und Arena ausgelost.</em></button>
     </div>
 
     <label>ARENA</label>
@@ -744,8 +771,19 @@ const SPR = (() => {
     8: ['01110', '10001', '01110', '10001', '10001', '10001', '01110'],
     9: ['01110', '10001', '10001', '01111', '00001', '00001', '01110'],
     '.': ['00000', '00000', '00000', '00000', '00000', '01100', '01100'],
+    ',': ['00000', '00000', '00000', '00000', '01100', '01100', '01000'],
+    ';': ['00000', '01100', '01100', '00000', '01100', '01100', '01000'],
     ':': ['00000', '01100', '01100', '00000', '01100', '01100', '00000'],
     '-': ['00000', '00000', '00000', '11111', '00000', '00000', '00000'],
+    '(': ['00010', '00100', '01000', '01000', '01000', '00100', '00010'],
+    ')': ['01000', '00100', '00010', '00010', '00010', '00100', '01000'],
+    "'": ['00100', '00100', '00000', '00000', '00000', '00000', '00000'],
+    '"': ['01010', '01010', '00000', '00000', '00000', '00000', '00000'],
+    '&': ['01100', '10010', '01100', '01101', '10010', '10010', '01101'],
+    '*': ['00000', '01010', '00100', '11111', '00100', '01010', '00000'],
+    '<': ['00010', '00100', '01000', '10000', '01000', '00100', '00010'],
+    '>': ['01000', '00100', '00010', '00001', '00010', '00100', '01000'],
+    '=': ['00000', '00000', '11111', '00000', '11111', '00000', '00000'],
     '!': ['00100', '00100', '00100', '00100', '00100', '00000', '00100'],
     '?': ['01110', '10001', '00010', '00100', '00100', '00000', '00100'],
     '/': ['00001', '00010', '00010', '00100', '01000', '01000', '10000'],
@@ -759,8 +797,12 @@ const SPR = (() => {
 
   function textBreite(t, abst = 1) { return t.length * (5 + abst) - abst; }
 
+  /* Zeichen, für die es kein eigenes Muster gibt, auf ein vorhandenes
+     abbilden — sonst erscheint überall ein Fragezeichen. */
+  const ERSATZ = { '—': '-', '–': '-', '·': '.', '„': '"', '“': '"', '”': '"', '‚': ',', '’': "'", '‘': "'", 'ß': 'S' };
+
   function text(ctx, t, x, y, farbe = '#e2e9f4', abst = 1) {
-    t = String(t).toUpperCase();
+    t = String(t).replace(/[—–·„“”‚’‘ß]/g, (z) => ERSATZ[z]).toUpperCase();
     ctx.fillStyle = farbe;
     let px = Math.round(x);
     for (const zeichen of t) {
@@ -1478,6 +1520,116 @@ const ARENEN = (() => {
   }
 
   /* ============================================================
+     4 — MOND
+     Kaum Schwerkraft: Sprünge tragen fast doppelt so hoch und
+     man schwebt spürbar länger in der Luft.
+     ============================================================ */
+  function mond(c) {
+    const rnd = zufall(4404);
+
+    // Schwarzer Himmel — kein Dunst, keine Streuung
+    px(c, '#04040a', 0, 0, BREITE, HOEHE);
+    streifen(c, 0, 0, BREITE, 170, '#04040a', '#100d1e', 6);
+
+    // Sterne
+    for (let i = 0; i < 210; i++) {
+      const sx = rnd() * BREITE, sy = rnd() * 190, h = rnd();
+      px(c, h > 0.92 ? '#ffffff' : h > 0.6 ? '#cfd6ea' : '#7b829a', sx, sy);
+      if (h > 0.985) { px(c, '#ffffff', sx - 1, sy); px(c, '#ffffff', sx + 1, sy); px(c, '#ffffff', sx, sy - 1); px(c, '#ffffff', sx, sy + 1); }
+    }
+
+    // Die Erde steht am Himmel
+    const ex = 386, ey = 54, er = 27;
+    for (let y = -er; y <= er; y++) for (let x = -er; x <= er; x++) {
+      const d = x * x + y * y;
+      if (d > er * er) continue;
+      // Kontinente über ein paar feste Klumpen
+      const k = Math.sin(x * 0.17 + y * 0.09) + Math.sin(y * 0.21 - x * 0.06) * 0.8;
+      let f = k > 0.55 ? '#3f7a4a' : '#27579e';
+      if (k > 1.15) f = '#5c9a5a';
+      if (y < -er + 6 || y > er - 6) f = '#dfe6f0';               // Polkappen
+      if (x > er * 0.35) f = k > 0.55 ? '#2c5636' : '#1a3b6e';    // Nachtseite
+      if (x > er * 0.72) f = '#0d1f3c';
+      px(c, f, ex + x, ey + y);
+    }
+    px(c, '#8fb4e8', ex - er, ey - 2, 2, 4);
+
+    // Ferne Kraterberge am Horizont
+    const bergY = 186;
+    for (let x = 0; x < BREITE; x++) {
+      const h = 14 + Math.sin(x * 0.021) * 9 + Math.sin(x * 0.061 + 2) * 5 + Math.sin(x * 0.011) * 7;
+      px(c, '#2b2b36', x, bergY - h, 1, BODEN - bergY + h);
+      px(c, '#3a3a48', x, bergY - h, 1, 2);
+    }
+
+    // Regolith
+    px(c, '#5c5c68', 0, BODEN, BREITE, HOEHE - BODEN);
+    streifen(c, 0, BODEN, BREITE, 26, '#6e6e7c', '#4a4a56', 6);
+    sprenkeln(c, '#7d7d8c', 0, BODEN, BREITE, HOEHE - BODEN, 0.05, rnd);
+    sprenkeln(c, '#42424e', 0, BODEN, BREITE, HOEHE - BODEN, 0.05, rnd);
+    px(c, '#8a8a99', 0, BODEN, BREITE, 1);
+
+    // Krater im Boden
+    for (let i = 0; i < 9; i++) {
+      const kx = 20 + rnd() * 440, ky = BODEN + 8 + rnd() * 30, kr = 5 + rnd() * 9;
+      for (let x = -kr; x <= kr; x++) {
+        const dy = Math.round(Math.sqrt(Math.max(0, kr * kr - x * x)) * 0.45);
+        px(c, '#43434f', kx + x, ky - dy, 1, dy * 2);
+        px(c, '#7d7d8c', kx + x, ky - dy, 1, 1);
+      }
+    }
+
+    // Fußspuren — jemand war schon hier
+    for (let i = 0; i < 8; i++) px(c, '#4a4a56', 60 + i * 22, BODEN + 34 + (i % 2) * 5, 4, 2);
+  }
+
+  /* ============================================================
+     5 — AIR FIGHT
+     Eine Plattform im Nichts. Wer herunterfällt, ist sofort tot.
+     ============================================================ */
+  function luftkampf(c) {
+    const rnd = zufall(5505);
+
+    streifen(c, 0, 0, BREITE, HOEHE, '#2f7fc4', '#bfe4f2', 12);
+    streifen(c, 0, HOEHE - 70, BREITE, 70, '#bfe4f2', '#f0dcb4', 5);
+
+    // Sonne mit Hof
+    for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) {
+      const d = x * x + y * y;
+      if (d <= 121) px(c, d > 78 ? '#f6e29a' : '#fdf6d2', 74 + x, 44 + y);
+    }
+
+    // Fest gemalte Wolkenbänke im Hintergrund (die vorderen bewegen sich)
+    const wolke = (wx, wy, s, hell) => {
+      for (let i = 0; i < 7; i++) {
+        const bx = wx + i * s * 3;
+        const b = s * 7 - Math.abs(i - 3) * s;
+        const oy = wy - Math.abs(i - 3) * 2;
+        px(c, hell ? '#ffffff' : '#dceaf4', bx, oy, b, s * 3);
+        px(c, hell ? '#d4e6f4' : '#b6cfe2', bx, oy + s * 3, b, s);
+      }
+    };
+    wolke(-20, 90, 4, false); wolke(300, 62, 5, true); wolke(150, 130, 3, false);
+    wolke(380, 150, 4, true); wolke(40, 186, 5, true); wolke(230, 210, 6, false);
+
+    // Ferne schwebende Inseln
+    const insel = (ix, iy, b) => {
+      px(c, '#6a8f4a', ix, iy, b, 3);
+      px(c, '#8f6a42', ix, iy + 3, b, 3);
+      for (let i = 0; i < b / 2; i++) {
+        const w = Math.max(1, b - i * 2);
+        px(c, i > b / 5 ? '#5d4530' : '#7a5a3c', ix + (b - w) / 2, iy + 6 + i, w, 1);
+      }
+    };
+    insel(36, 120, 26); insel(408, 96, 20); insel(268, 168, 16);
+
+    // Vögel
+    for (const [bx, by] of [[130, 70], [140, 78], [154, 66], [330, 118], [342, 126]]) {
+      px(c, '#3d4a56', bx, by, 2, 1); px(c, '#3d4a56', bx + 2, by - 1, 2, 1); px(c, '#3d4a56', bx + 4, by, 2, 1);
+    }
+  }
+
+  /* ============================================================
      Die Arenen selbst
      ============================================================ */
 
@@ -1514,6 +1666,33 @@ const ARENEN = (() => {
       ],
       fackeln: [[122, 96], [358, 96], [240, 120]],
       staub: { farbe: '#7fe0b4', anzahl: 20 },
+    },
+    {
+      id: 'mond', name: 'Mond', wo: 'auf dem Mond', untertitel: 'Kaum Schwerkraft — Sprünge tragen doppelt so weit',
+      malen: mond, licht: '#cfd6ea',
+      schwerkraft: 0.55,      // Anteil der normalen Schwerkraft
+      maxFall: 7.5,           // man sinkt spürbar langsamer
+      podeste: [
+        { x: 62,  y: 158, b: 68 },
+        { x: 350, y: 158, b: 68 },
+        { x: 206, y: 108, b: 68 },
+      ],
+      fackeln: [],
+      staub: { farbe: '#9aa3b5', anzahl: 10 },
+    },
+    {
+      id: 'luftkampf', name: 'Air Fight', wo: 'über den Wolken', untertitel: 'Eine Plattform im Nichts — wer fällt, ist tot',
+      malen: luftkampf, licht: '#ffffff',
+      abgrund: true,          // kein Boden, kein Rand — nur die Plattformen
+      wolken: true,
+      start: [176, 304],
+      podeste: [
+        { x: 108, y: 198, b: 264 },   // die große Kampffläche
+        { x: 46,  y: 138, b: 62 },    // zwei Vorsprünge, riskant zu erreichen
+        { x: 372, y: 138, b: 62 },
+      ],
+      fackeln: [],
+      staub: { farbe: '#ffffff', anzahl: 14 },
     },
   ];
 
@@ -1557,6 +1736,31 @@ const ARENEN = (() => {
       for (let z = 0; z < p.b; z += 13) px(c, '#3b3945', p.x + z, p.y, 1, h);
       px(c, '#494753', p.x + 2, p.y + h + 2, p.b - 4, BODEN - p.y - h - 2);
       px(c, '#3b3945', p.x + 2, p.y + h + 2, 2, BODEN - p.y - h - 2);
+    } else if (arena === 'mond') {
+      // Felsplatte auf einem schmalen Sockel
+      px(c, '#3a3a48', p.x, p.y, p.b, h + 3);
+      px(c, '#8a8a99', p.x, p.y, p.b, 2);
+      px(c, '#6e6e7c', p.x, p.y + 2, p.b, 5);
+      px(c, '#4a4a56', p.x, p.y + 7, p.b, 5);
+      for (let z = 5; z < p.b; z += 17) px(c, '#42424e', p.x + z, p.y + 2, 1, h);
+      px(c, '#4a4a56', p.x + p.b / 2 - 7, p.y + h + 3, 14, BODEN - p.y - h - 3);
+      px(c, '#5c5c68', p.x + p.b / 2 - 7, p.y + h + 3, 4, BODEN - p.y - h - 3);
+    } else if (arena === 'luftkampf') {
+      // Grasnarbe oben, darunter ein auslaufender Felskeil
+      px(c, '#7fb04a', p.x, p.y, p.b, 3);
+      px(c, '#5d8f38', p.x, p.y + 3, p.b, 2);
+      px(c, '#8f6a42', p.x, p.y + 5, p.b, 4);
+      px(c, '#6b4a2c', p.x, p.y + 9, p.b, 3);
+      // ein paar Grasbüschel auf der Kante
+      for (let z = 3; z < p.b; z += 11) px(c, '#94c85a', p.x + z, p.y - 1, 2, 1);
+      const tiefe = Math.min(58, p.b * 0.42);
+      for (let i = 0; i < tiefe; i++) {
+        const w = Math.max(2, p.b - i * (p.b / tiefe));
+        const x = p.x + (p.b - w) / 2;
+        px(c, i > tiefe * 0.45 ? '#4a3423' : '#5d4530', x, p.y + 12 + i, w, 1);
+        px(c, '#3a2819', x + w - 1, p.y + 12 + i, 1, 1);
+        if (i % 7 === 0 && w > 8) px(c, '#6b4a2c', x + 2, p.y + 12 + i, 3, 1);
+      }
     } else {
       px(c, '#1b1724', p.x, p.y, p.b, h + 3);
       px(c, '#564d6e', p.x, p.y, p.b, 3);
@@ -1569,6 +1773,25 @@ const ARENEN = (() => {
 
   /* --- Bewegtes: Fackeln, Staub, Publikum ------------------- */
   function beleben(ctx, arena, t) {
+    // Wolken ziehen vorbei — nur beim Luftkampf
+    if (arena.wolken) {
+      const zug = (y, s, tempo, alpha) => {
+        ctx.globalAlpha = alpha;
+        for (let k = 0; k < 3; k++) {
+          const wx = ((k * 190 + t * tempo) % (BREITE + 160)) - 80;
+          for (let i = 0; i < 7; i++) {
+            const bx = wx + i * s * 3, b = s * 7 - Math.abs(i - 3) * s;
+            const oy = y - Math.abs(i - 3) * 2;
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(bx | 0, oy | 0, b | 0, s * 3);
+            ctx.fillStyle = '#cfe2ee'; ctx.fillRect(bx | 0, (oy + s * 3) | 0, b | 0, s);
+          }
+        }
+        ctx.globalAlpha = 1;
+      };
+      zug(58, 4, 0.10, 0.5);
+      zug(232, 7, 0.26, 0.85);      // dicht unter der Plattform — betont die Höhe
+    }
+
     // Fackeln
     for (const [fx, fy] of arena.fackeln) {
       px(ctx, '#4a3524', fx - 1, fy, 3, 12);
@@ -1639,14 +1862,15 @@ const KAMPF = (() => {
   const MAX_AUSD    = 100;
   const AUSD_REGEN  = 0.42;
   const BLOCK_KOSTEN = 0.22;
+  const STURZ_TIEFE = 320;   // wer tiefer fällt, ist verloren
 
   const klemm = (v, a, b) => v < a ? a : v > b ? b : v;
 
   /* ---------- Aufbau ---------- */
 
-  function kaempferNeu(nr, waffe, x, maxHp) {
+  function kaempferNeu(nr, waffe, x, maxHp, y) {
     return {
-      nr, waffe, x, y: BODEN, vx: 0, vy: 0, blick: nr === 0 ? 1 : -1,
+      nr, waffe, x, y: (y == null ? BODEN : y), vx: 0, vy: 0, blick: nr === 0 ? 1 : -1,
       boden: true, spruenge: 0,
       hp: maxHp, maxHp, ausd: MAX_AUSD,
       st: 'stand', t: 0, laufT: 0,
@@ -1658,18 +1882,45 @@ const KAMPF = (() => {
     };
   }
 
+  /* Wo die beiden zu Rundenbeginn stehen. Beim Luftkampf muss das
+     auf der Plattform sein, sonst fallen beide sofort ins Nichts. */
+  function startPlaetze(arenaId) {
+    const a = ARENEN.nach_id[arenaId];
+    return (a && a.start) ? a.start : [130, 350];
+  }
+
+  /* Auf welcher Höhe steht man an dieser Stelle? Ohne Boden ist das
+     das oberste Podest unter einem. */
+  function startHoehe(arenaId, x) {
+    const a = ARENEN.nach_id[arenaId];
+    if (!a || !a.abgrund) return BODEN;
+    let y = null;
+    for (const pd of a.podeste) {
+      if (x < pd.x || x > pd.x + pd.b) continue;
+      if (y === null || pd.y > y) y = pd.y;      // das tiefste tragende Podest
+    }
+    return y === null ? BODEN : y;
+  }
+
+  /* Mischt die übrigen Arenen fest anhand des Samens, damit Gast und
+     Gastgeber dieselbe Reihenfolge bekommen. */
   function mischArenen(erste, samen) {
     const rest = ARENEN.liste.map(a => a.id).filter(id => id !== erste);
-    // fester Tausch anhand des Samens, damit Gast und Gastgeber gleich mischen
-    if ((samen % 2) === 1) rest.reverse();
+    let z = (samen >>> 0) || 1;
+    const wuerfeln = () => (z = (Math.imul(z, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(wuerfeln() * (i + 1));
+      const h = rest[i]; rest[i] = rest[j]; rest[j] = h;
+    }
     return [erste, rest[0], rest[1]];
   }
 
   function neu(cfg) {
     // cfg: {modus, arenaId, waffen:[a,b], namen:[a,b], samen}
     const modus = cfg.modus;
-    const maxHp = modus === 'wankel' ? 500 : 150;
+    const maxHp = modus === 'knockout' ? 150 : 500;
     const folge = modus === 'knockout' ? mischArenen(cfg.arenaId, cfg.samen || 1) : [cfg.arenaId];
+    const sp = startPlaetze(folge[0]);
     const m = {
       modus, arenaFolge: folge, arenaId: folge[0],
       runde: 1, punkte: [0, 0], siegeNoetig: modus === 'knockout' ? 2 : 1,
@@ -1677,8 +1928,8 @@ const KAMPF = (() => {
       maxHp, sieger: -1,
       namen: cfg.namen || ['SPIELER 1', 'SPIELER 2'],
       kaempfer: [
-        kaempferNeu(0, cfg.waffen[0], 130, maxHp),
-        kaempferNeu(1, cfg.waffen[1], 350, maxHp),
+        kaempferNeu(0, cfg.waffen[0], sp[0], maxHp, startHoehe(folge[0], sp[0])),
+        kaempferNeu(1, cfg.waffen[1], sp[1], maxHp, startHoehe(folge[0], sp[1])),
       ],
       ereignisse: [],
       schritt: 0,
@@ -1689,7 +1940,9 @@ const KAMPF = (() => {
   function rundeAufbauen(m) {
     m.arenaId = m.arenaFolge[(m.runde - 1) % m.arenaFolge.length];
     const w = [m.kaempfer[0].waffe, m.kaempfer[1].waffe];
-    m.kaempfer = [kaempferNeu(0, w[0], 130, m.maxHp), kaempferNeu(1, w[1], 350, m.maxHp)];
+    const sp = startPlaetze(m.arenaId);
+    m.kaempfer = [kaempferNeu(0, w[0], sp[0], m.maxHp, startHoehe(m.arenaId, sp[0])),
+                  kaempferNeu(1, w[1], sp[1], m.maxHp, startHoehe(m.arenaId, sp[1]))];
     m.phase = 'countdown'; m.phaseT = 0; m.uhr = 99 * 60;
   }
 
@@ -1709,10 +1962,21 @@ const KAMPF = (() => {
 
   const ueberlappt = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
 
+  /* Trägt der Untergrund bei dieser Stelle? Der Übungsgegner fragt das,
+     bevor er einen Schritt über die Kante macht. */
+  function traegtBoden(arena, x, y) {
+    if (!arena.abgrund) return true;
+    for (const p of arena.podeste) {
+      if (x >= p.x - 2 && x <= p.x + p.b + 2 && p.y >= y - 4) return true;
+    }
+    return false;
+  }
+
   /* ---------- Boden und Podeste ---------- */
 
   function bodenUnter(arena, x, yAlt, yNeu) {
-    let ziel = BODEN, art = 'boden';
+    // Ohne Boden gibt es nur die Podeste — darunter das Nichts
+    let ziel = arena.abgrund ? Infinity : BODEN, art = 'boden';
     for (const p of arena.podeste) {
       if (x + HALB * 0.6 < p.x || x - HALB * 0.6 > p.x + p.b) continue;
       // nur von oben begehbar
@@ -1829,10 +2093,17 @@ const KAMPF = (() => {
     const arena = ARENEN.nach_id[m.arenaId];
     f.t++; f.blitz = Math.max(0, f.blitz - 1);
 
+    const schwere = SCHWERKRAFT * (arena.schwerkraft || 1);
+
     if (f.st === 'tot') {
       f.vx *= REIBUNG;
       f.x += f.vx;
-      if (!f.boden) { f.vy += SCHWERKRAFT; f.y += f.vy; if (f.y >= BODEN) { f.y = BODEN; f.vy = 0; f.boden = true; } }
+      if (!f.boden) {
+        f.vy += schwere; f.y += f.vy;
+        if (!arena.abgrund && f.y >= BODEN) { f.y = BODEN; f.vy = 0; f.boden = true; }
+        // Wer abgestürzt ist, fällt nicht endlos weiter — irgendwo ist Schluss
+        if (arena.abgrund && f.y > STURZ_TIEFE + 120) { f.y = STURZ_TIEFE + 120; f.vy = 0; }
+      }
       return;
     }
 
@@ -1941,8 +2212,9 @@ const KAMPF = (() => {
 
     /* --- Schwerkraft und Boden --- */
     const yAlt = f.y;
-    f.vy += SCHWERKRAFT;
-    if (f.vy > 12) f.vy = 12;
+    f.vy += schwere;
+    const maxFall = arena.maxFall || 12;
+    if (f.vy > maxFall) f.vy = maxFall;
     f.y += f.vy;
     f.x += f.vx;
 
@@ -1954,9 +2226,18 @@ const KAMPF = (() => {
       f.boden = false;
     }
 
-    // Wände
-    if (f.x < WAND_L + HALB) { f.x = WAND_L + HALB; if (f.vx < 0) f.vx *= -0.2; }
-    if (f.x > WAND_R - HALB) { f.x = WAND_R - HALB; if (f.vx > 0) f.vx *= -0.2; }
+    // Wände — beim Luftkampf gibt es keine, man soll ja herunterfallen können
+    if (arena.abgrund) {
+      f.x = klemm(f.x, -60, BREITE + 60);
+      if (f.y > STURZ_TIEFE) {
+        f.hp = 0; f.st = 'tot'; f.t = 0; f.atk = null; f.vx *= 0.4;
+        m.ereignisse.push({ t: 'sturz', x: f.x, y: HOEHE - 10 });
+        return;
+      }
+    } else {
+      if (f.x < WAND_L + HALB) { f.x = WAND_L + HALB; if (f.vx < 0) f.vx *= -0.2; }
+      if (f.x > WAND_R - HALB) { f.x = WAND_R - HALB; if (f.vx > 0) f.vx *= -0.2; }
+    }
 
     /* --- Ausdauer --- */
     if (f.st !== 'block' && f.st !== 'angriff') {
@@ -2065,8 +2346,19 @@ const KAMPF = (() => {
     if (m.phase !== 'kampf' || ich.st === 'tot' || gegner.st === 'tot') return e;
 
     const w = WAFFEN[ich.waffe], gw = WAFFEN[gegner.waffe];
+    const arena = ARENEN.nach_id[m.arenaId];
     const dx = gegner.x - ich.x, ab = Math.abs(dx), hin = Math.sign(dx) || 1;
     const bot_t = m.schritt + ich.nr * 37;
+
+    /* Über dem Abgrund zählt nur eins: wieder Boden unter die Füße.
+       Alles andere wird nachrangig, sonst schlägt er im Fallen zu. */
+    if (arena.abgrund && !ich.boden && !traegtBoden(arena, ich.x, ich.y)) {
+      const gross = arena.podeste.reduce((a, b) => (b.b > a.b ? b : a), arena.podeste[0]);
+      const mitte = gross.x + gross.b / 2;
+      if (mitte > ich.x) e.re = 1; else e.li = 1;
+      if (ich.spruenge < w.spruenge && ich.vy > 0) e.sp = 1;   // Doppelsprung als Rettung
+      return e;
+    }
 
     const gegnerHolzAus  = gegner.st === 'angriff' && gegner.atk && gegner.atk.phase === 'vor';
     const gegnerSchwer   = gegnerHolzAus && gegner.atk.typ === 'schwer';
@@ -2103,6 +2395,14 @@ const KAMPF = (() => {
 
     // gelegentlich ausweichen, damit es nicht zum Stillstand kommt
     if (ab < 22 && (bot_t % 150) < 12) { if (hin > 0) e.li = 1; else e.re = 1; }
+
+    // Nicht über die Kante laufen
+    if (arena.abgrund && ich.boden) {
+      const richtungGeht = (e.re ? 1 : 0) - (e.li ? 1 : 0);
+      if (richtungGeht !== 0 && !traegtBoden(arena, ich.x + richtungGeht * 18, ich.y)) {
+        e.li = 0; e.re = 0;
+      }
+    }
 
     return e;
   }
@@ -2171,6 +2471,25 @@ const ANZEIGE = (() => {
     if (ev.t === 'luftsprung') {
       for (let i = 0; i < 12; i++) { const a = zuf(0, Math.PI); teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * 2, vy: Math.abs(Math.sin(a)) * 1.6, leben: zuf(8, 18), max: 18, g: 0.02, farbe: ['#e2e9f4', '#9aa3b5'] }); }
     }
+    if (ev.t === 'sturz') {
+      // Ins Nichts gefallen — ein Wisch nach unten statt einer Blutwolke
+      for (let i = 0; i < 26; i++) {
+        teilchen.push({
+          x: ev.x + zuf(-8, 8), y: ev.y - zuf(0, 30),
+          vx: zuf(-1.2, 1.2), vy: zuf(1.5, 5), leben: zuf(18, 40), max: 40, g: 0.1,
+          farbe: ['#ffffff', '#cfe2ee', '#9aa3b5'],
+        });
+      }
+      zahlen.push({ x: ev.x, y: ev.y - 40, wert: 'ABGESTUERZT', leben: 70, geblockt: true });
+      ruck = 7; blitzSchirm = 4;
+    }
+    if (ev.t === 'losgerissen') {
+      for (let i = 0; i < 16; i++) {
+        const a = zuf(-Math.PI, Math.PI);
+        teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * 3, vy: Math.sin(a) * 2.4, leben: zuf(10, 22), max: 22, g: 0.03, farbe: ['#ffffff', '#8fe0ff'] });
+      }
+      zahlen.push({ x: ev.x, y: ev.y - 8, wert: 'LOSGERISSEN', leben: 40, gut: true });
+    }
     if (ev.t === 'tod') {
       for (let i = 0; i < 30; i++) { const a = zuf(-Math.PI, Math.PI); teilchen.push({ x: ev.x, y: ev.y, vx: Math.cos(a) * zuf(1, 4.5), vy: Math.sin(a) * zuf(1, 3.5) - 1, leben: zuf(24, 52), max: 52, g: 0.2, farbe: ['#d8484a', '#a8342f', '#f4f8ff'] }); }
       ruck = 9; blitzSchirm = 6;
@@ -2193,8 +2512,15 @@ const ANZEIGE = (() => {
 
   /* ---------- Kämpfer mit Zubehör ---------- */
 
-  function schattenMalen(c, f) {
-    const boden = BODEN;
+  /* Der Schatten fällt auf das, was unter der Figur liegt — beim
+     Luftkampf also auf die Plattform und sonst nirgendwohin. */
+  function schattenMalen(c, f, arena) {
+    let boden = arena.abgrund ? null : BODEN;
+    for (const p of arena.podeste) {
+      if (f.x < p.x - 2 || f.x > p.x + p.b + 2) continue;
+      if (p.y >= f.y - 2 && (boden === null || p.y < boden)) boden = p.y;
+    }
+    if (boden === null) return;
     c.globalAlpha = 0.26;
     c.fillStyle = '#000000';
     const b = 16 - Math.min(10, Math.max(0, (boden - f.y) * 0.06));
@@ -2202,8 +2528,8 @@ const ANZEIGE = (() => {
     c.globalAlpha = 1;
   }
 
-  function kaempferMalen(c, f, team) {
-    if (f.st !== 'tot') schattenMalen(c, f);
+  function kaempferMalen(c, f, team, arena) {
+    if (f.st !== 'tot') schattenMalen(c, f, arena);
     const opts = {};
     if (f.blitz > 0) { opts.blitz = true; opts.blitzFarbe = 'rgba(255,255,255,0.8)'; }
     if (f.betaeubt > 0 && f.blitz <= 0) { opts.blitz = true; opts.blitzFarbe = 'rgba(216,164,65,0.32)'; }
@@ -2316,7 +2642,7 @@ const ANZEIGE = (() => {
     // Kämpfer — der Tote zuerst, damit der Sieger davor steht
     const reihen = m.kaempfer.map((f, i) => ({ f, team: i === 0 ? 'blau' : 'rot' }))
       .sort((a, b) => (a.f.st === 'tot' ? 0 : 1) - (b.f.st === 'tot' ? 0 : 1));
-    for (const r of reihen) kaempferMalen(c, r.f, r.team);
+    for (const r of reihen) kaempferMalen(c, r.f, r.team, arena);
 
     // Teilchen davor
     for (const p of teilchen) {
@@ -2361,9 +2687,24 @@ const ANZEIGE = (() => {
       const rest = 186 - m.phaseT;
       const arenaTitel = arena.name.toUpperCase();
       if (rest > 120) {
-        grossText(c, arenaTitel, 96, '#d9a441', 3);
-        SPR.textMitte(c, arena.untertitel.toUpperCase(), BREITE / 2, 126, '#9aa3b5');
-        if (m.modus === 'knockout') SPR.textMitte(c, 'RUNDE ' + m.runde + ' VON 3', BREITE / 2, 140, '#7d8494');
+        // Ein durchgehender Streifen — sonst geht die Schrift im Hintergrund unter
+        const extra = (m.modus === 'random') ? 26 : (m.modus === 'knockout') ? 14 : 0;
+        c.globalAlpha = 0.66;
+        c.fillStyle = '#0d0a12';
+        c.fillRect(0, 88, BREITE, 46 + extra);
+        c.globalAlpha = 1;
+        c.fillStyle = '#d9a441';
+        c.fillRect(0, 88, BREITE, 1);
+        c.fillRect(0, 133 + extra, BREITE, 1);
+
+        grossText(c, arenaTitel, 94, '#d9a441', 3, false);
+        SPR.textMitte(c, arena.untertitel.toUpperCase(), BREITE / 2, 120, '#9aa3b5');
+        if (m.modus === 'knockout') SPR.textMitte(c, 'RUNDE ' + m.runde + ' VON 3', BREITE / 2, 132, '#7d8494');
+        if (m.modus === 'random') {
+          SPR.textMitte(c, 'AUSGELOST', BREITE / 2, 132, '#7d8494');
+          SPR.textMitte(c, WAFFEN[m.kaempfer[0].waffe].kurz + '  GEGEN  ' + WAFFEN[m.kaempfer[1].waffe].kurz,
+                        BREITE / 2, 145, '#d9a441');
+        }
       } else {
         const z = Math.ceil(rest / 40);
         grossText(c, z > 0 ? String(Math.min(3, z)) : 'KAEMPFT', 100, z > 0 ? '#e2e9f4' : '#d8484a', z > 0 ? 5 : 4, false);
@@ -2888,12 +3229,29 @@ const NETZ = (() => {
     });
   }
 
-  function arenaHinweisSetzen(id) {
+  const zufaellig = (liste) => liste[Math.floor(Math.random() * liste.length)];
+  const istZufall = () => S.plan.modus === 'random';
+
+  /* Im Random-Duell würfelt der Gastgeber Arena und beide Waffen aus. */
+  function auslosen() {
+    return {
+      arenaId: zufaellig(ARENEN.liste).id,
+      waffen: [zufaellig(WAFFEN_LISTE), zufaellig(WAFFEN_LISTE)],
+    };
+  }
+
+  function arenaHinweisSetzen() {
     const h = $('#arena-hinweis');
-    if (!h) return;
-    h.textContent = S.plan.modus === 'knockout'
-      ? '— Runde 1; die weiteren Runden laufen auf den anderen beiden Arenen'
-      : '';
+    const zufall = istZufall();
+    if (h) {
+      h.textContent = zufall
+        ? '— wird ausgelost, deine Auswahl zählt hier nicht'
+        : (S.plan.modus === 'knockout'
+            ? '— Runde 1; die weiteren Runden laufen auf zwei anderen Arenen'
+            : '');
+    }
+    $$('#arena-wahl .arena').forEach(e => e.classList.toggle('gesperrt', zufall));
+    $$('#u-arena-wahl .arena').forEach(e => e.classList.toggle('gesperrt', zufall));
   }
 
   /* ============================================================
@@ -2987,22 +3345,38 @@ const NETZ = (() => {
 
   function waffenSchirmAuffrischen() {
     const a = ARENEN.nach_id[S.plan.arenaId];
-    const modusText = S.plan.modus === 'wankel'
-      ? 'WANKEL — 500 Leben, ein Kampf'
-      : 'KNOCKOUT — drei Runden, drei Arenen';
+    const modusText = S.plan.modus === 'wankel' ? 'WANKEL — 500 Leben, ein Kampf'
+      : S.plan.modus === 'knockout' ? 'KNOCKOUT — drei Runden, drei Arenen'
+      : 'RANDOM-DUELL — 500 Leben, Waffe und Arena ausgelost';
+    const wo = S.plan.modus === 'random' ? 'Arena: wird ausgelost'
+      : S.plan.modus === 'knockout' ? 'Start ' + a.wo : 'Arena: ' + a.name;
     $('#waffen-unter').textContent =
-      modusText + ' · ' + (S.plan.modus === 'knockout' ? 'Start ' + a.wo : 'Arena: ' + a.name) +
-      (S.art === 'uebung' ? ' · Übung' : ' · gegen ' + S.gegnerName);
+      modusText + ' · ' + wo + (S.art === 'uebung' ? ' · Übung' : ' · gegen ' + S.gegnerName);
     $('#gegner-name').textContent = S.art === 'uebung' ? 'ÜBUNGSGEGNER' : S.gegnerName.toUpperCase();
     gegnerStandSetzen();
-    waffenTextSetzen(S.meineWaffe);
-    $$('#waffen-wahl .waffe').forEach(e => e.classList.toggle('gewaehlt', e.dataset.waffe === S.meineWaffe));
+
+    const zufall = istZufall();
+    $('#waffen-wahl').classList.toggle('weg', zufall);
+    $('#waffen-los').classList.toggle('weg', !zufall);
+    const wt = $('#waffen-text');
+    if (wt) wt.classList.toggle('weg', zufall);
+    $('#s-waffen').querySelector('h2').textContent = zufall ? 'BEREIT MACHEN' : 'WAFFE WÄHLEN';
+
+    if (!zufall) {
+      waffenTextSetzen(S.meineWaffe);
+      $$('#waffen-wahl .waffe').forEach(e => e.classList.toggle('gewaehlt', e.dataset.waffe === S.meineWaffe));
+    }
     $('#k-bereit').textContent = S.meinBereit ? 'WARTE …' : 'BEREIT';
     $('#k-bereit').disabled = S.meinBereit;
   }
 
   function gegnerStandSetzen() {
     const el = $('#gegner-stand');
+    if (istZufall()) {
+      el.textContent = S.gegnerBereit ? 'bereit' : 'macht sich bereit …';
+      el.className = S.gegnerBereit ? 'fertig' : 'wartet';
+      return;
+    }
     if (S.art === 'uebung') { el.textContent = 'wählt zufällig'; el.className = 'wartet'; return; }
     if (S.gegnerBereit) {
       el.textContent = 'bereit' + (S.gegnerWaffe ? ' — ' + WAFFEN[S.gegnerWaffe].name : '');
@@ -3020,11 +3394,17 @@ const NETZ = (() => {
     $('#k-bereit').disabled = true;
 
     if (S.art === 'uebung') {
-      const rest = WAFFEN_LISTE.filter(w => w !== S.meineWaffe);
-      S.gegnerWaffe = rest[Math.floor(Math.random() * rest.length)];
+      let arenaId = S.plan.arenaId, meine = S.meineWaffe;
+      if (istZufall()) {
+        const los = auslosen();
+        arenaId = los.arenaId; meine = los.waffen[0]; S.gegnerWaffe = los.waffen[1];
+      } else {
+        const rest = WAFFEN_LISTE.filter(w => w !== S.meineWaffe);
+        S.gegnerWaffe = rest[Math.floor(Math.random() * rest.length)];
+      }
       kampfStarten({
-        modus: S.plan.modus, arenaId: S.plan.arenaId,
-        waffen: [S.meineWaffe, S.gegnerWaffe],
+        modus: S.plan.modus, arenaId,
+        waffen: [meine, S.gegnerWaffe],
         namen: [NETZ.N.ich.name, 'ÜBUNGSGEGNER'],
         samen: Math.floor(Math.random() * 1000),
       }, 'uebung', 0);
@@ -3049,9 +3429,11 @@ const NETZ = (() => {
   function pruefeStart() {
     if (S.rolle !== 'gastgeber') return;
     if (!(S.meinBereit && S.gegnerBereit)) return;
+    const los = istZufall() ? auslosen() : null;
     const cfg = {
-      modus: S.plan.modus, arenaId: S.plan.arenaId,
-      waffen: [S.meineWaffe, S.gegnerWaffe || 'langschwert'],
+      modus: S.plan.modus,
+      arenaId: los ? los.arenaId : S.plan.arenaId,
+      waffen: los ? los.waffen : [S.meineWaffe, S.gegnerWaffe || 'langschwert'],
       namen: [NETZ.N.ich.name, S.gegnerName],
       samen: Math.floor(Math.random() * 1000),
     };
@@ -3245,10 +3627,11 @@ const NETZ = (() => {
   NETZ.N.beim.einladung = (e) => {
     if (S.lage === 'kampf') { NETZ.senden(e.code, { t: 'einladungAntwort', ok: false, grund: 'kämpft gerade' }); return; }
     const a = ARENEN.nach_id[e.plan.arenaId] || ARENEN.liste[0];
-    const modus = e.plan.modus === 'wankel'
-      ? 'WANKEL — 500 Leben, ein Kampf'
-      : 'KNOCKOUT — drei Runden auf drei Arenen';
-    melden('Duell-Einladung', `${e.name} fordert dich heraus.\n\nModus: ${modus}\nArena: ${a.name} — ${a.untertitel}`, [
+    const modus = e.plan.modus === 'wankel' ? 'WANKEL — 500 Leben, ein Kampf'
+      : e.plan.modus === 'knockout' ? 'KNOCKOUT — drei Runden auf drei Arenen'
+      : 'RANDOM-DUELL — Waffe und Arena werden ausgelost';
+    const arenaZeile = e.plan.modus === 'random' ? 'Arena: wird ausgelost' : `Arena: ${a.name} — ${a.untertitel}`;
+    melden('Duell-Einladung', `${e.name} fordert dich heraus.\n\nModus: ${modus}\n${arenaZeile}`, [
       {
         text: 'ANNEHMEN', haupt: true, tun: () => {
           S.art = 'netz'; S.rolle = 'gast';
@@ -3282,6 +3665,7 @@ const NETZ = (() => {
 
   NETZ.N.beim.start = (cfg) => {
     S.plan = { modus: cfg.modus, arenaId: cfg.arenaId };
+    S.meineWaffe = cfg.waffen[1]; S.gegnerWaffe = cfg.waffen[0];
     kampfStarten(cfg, 'gast', 1);
   };
 
@@ -3358,7 +3742,7 @@ const NETZ = (() => {
   ARENEN.vorbereiten();
 
   modusBauen($('#modus-wahl'), arenaHinweisSetzen);
-  modusBauen($('#u-modus-wahl'));
+  modusBauen($('#u-modus-wahl'), arenaHinweisSetzen);
   arenenBauen($('#arena-wahl'));
   arenenBauen($('#u-arena-wahl'));
   waffenBauen();

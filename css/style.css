@@ -120,8 +120,8 @@ button.klein{padding:9px 10px; font-size:10px}
 .leer{padding:16px 11px; font-size:11px; color:#5d637a; text-align:center}
 
 /* --- Modus-Karten --- */
-.karten{display:grid; grid-template-columns:1fr 1fr; gap:10px}
-@media (max-width:620px){ .karten{grid-template-columns:1fr} }
+.karten{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+@media (max-width:760px){ .karten{grid-template-columns:1fr} }
 .karte{
   position:relative; text-align:left; padding:14px; line-height:1.55;
   display:block;
@@ -137,7 +137,7 @@ button.klein{padding:9px 10px; font-size:10px}
 .karte.gewaehlt .zahl{color:#4a3a1c}
 
 /* --- Arenenauswahl --- */
-.arenen{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.arenen{display:grid; grid-template-columns:repeat(auto-fit,minmax(146px,1fr)); gap:10px}
 @media (max-width:620px){ .arenen{grid-template-columns:1fr} }
 .arena{padding:0; overflow:hidden; text-align:left}
 .arena canvas{display:block; width:100%; height:auto; image-rendering:pixelated}
@@ -146,7 +146,7 @@ button.klein{padding:9px 10px; font-size:10px}
 .arena em{display:block; font-style:normal; font-size:9px; color:#6b7183; margin-top:3px; line-height:1.5}
 .arena.gewaehlt{border-color:var(--gold)}
 .arena.gewaehlt b{color:var(--gold)}
-.arena.gesperrt{opacity:.45; cursor:not-allowed}
+.arena.gesperrt{opacity:.35; cursor:not-allowed; pointer-events:none}
 
 /* --- Waffenauswahl --- */
 .waffen{display:grid; grid-template-columns:repeat(5,1fr); gap:8px}
@@ -210,3 +210,11 @@ kbd{
 }
 
 .weg{display:none !important}
+
+/* --- Hinweis, wenn die Waffe ausgelost wird --- */
+.waffen-los{
+  border:1px solid var(--gold); background:#241d12; padding:20px;
+  text-align:center; margin-bottom:4px;
+}
+.waffen-los b{display:block; font-size:16px; letter-spacing:4px; color:var(--gold); margin-bottom:8px}
+.waffen-los p{font-size:11px; line-height:1.8; color:var(--tinte-leise)}

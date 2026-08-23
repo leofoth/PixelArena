@@ -23,14 +23,15 @@ const KAMPF = (() => {
   const MAX_AUSD    = 100;
   const AUSD_REGEN  = 0.42;
   const BLOCK_KOSTEN = 0.22;
+  const STURZ_TIEFE = 320;   // wer tiefer fällt, ist verloren
 
   const klemm = (v, a, b) => v < a ? a : v > b ? b : v;
 
   /* ---------- Aufbau ---------- */
 
-  function kaempferNeu(nr, waffe, x, maxHp) {
+  function kaempferNeu(nr, waffe, x, maxHp, y) {
     return {
-      nr, waffe, x, y: BODEN, vx: 0, vy: 0, blick: nr === 0 ? 1 : -1,
+      nr, waffe, x, y: (y == null ? BODEN : y), vx: 0, vy: 0, blick: nr === 0 ? 1 : -1,
       boden: true, spruenge: 0,
       hp: maxHp, maxHp, ausd: MAX_AUSD,
       st: 'stand', t: 0, laufT: 0,
@@ -42,18 +43,45 @@ const KAMPF = (() => {
     };
   }
 
+  /* Wo die beiden zu Rundenbeginn stehen. Beim Luftkampf muss das
+     auf der Plattform sein, sonst fallen beide sofort ins Nichts. */
+  function startPlaetze(arenaId) {
+    const a = ARENEN.nach_id[arenaId];
+    return (a && a.start) ? a.start : [130, 350];
+  }
+
+  /* Auf welcher Höhe steht man an dieser Stelle? Ohne Boden ist das
+     das oberste Podest unter einem. */
+  function startHoehe(arenaId, x) {
+    const a = ARENEN.nach_id[arenaId];
+    if (!a || !a.abgrund) return BODEN;
+    let y = null;
+    for (const pd of a.podeste) {
+      if (x < pd.x || x > pd.x + pd.b) continue;
+      if (y === null || pd.y > y) y = pd.y;      // das tiefste tragende Podest
+    }
+    return y === null ? BODEN : y;
+  }
+
+  /* Mischt die übrigen Arenen fest anhand des Samens, damit Gast und
+     Gastgeber dieselbe Reihenfolge bekommen. */
   function mischArenen(erste, samen) {
     const rest = ARENEN.liste.map(a => a.id).filter(id => id !== erste);
-    // fester Tausch anhand des Samens, damit Gast und Gastgeber gleich mischen
-    if ((samen % 2) === 1) rest.reverse();
+    let z = (samen >>> 0) || 1;
+    const wuerfeln = () => (z = (Math.imul(z, 1664525) + 1013904223) >>> 0) / 4294967296;
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(wuerfeln() * (i + 1));
+      const h = rest[i]; rest[i] = rest[j]; rest[j] = h;
+    }
     return [erste, rest[0], rest[1]];
   }
 
   function neu(cfg) {
     // cfg: {modus, arenaId, waffen:[a,b], namen:[a,b], samen}
     const modus = cfg.modus;
-    const maxHp = modus === 'wankel' ? 500 : 150;
+    const maxHp = modus === 'knockout' ? 150 : 500;
     const folge = modus === 'knockout' ? mischArenen(cfg.arenaId, cfg.samen || 1) : [cfg.arenaId];
+    const sp = startPlaetze(folge[0]);
     const m = {
       modus, arenaFolge: folge, arenaId: folge[0],
       runde: 1, punkte: [0, 0], siegeNoetig: modus === 'knockout' ? 2 : 1,
@@ -61,8 +89,8 @@ const KAMPF = (() => {
       maxHp, sieger: -1,
       namen: cfg.namen || ['SPIELER 1', 'SPIELER 2'],
       kaempfer: [
-        kaempferNeu(0, cfg.waffen[0], 130, maxHp),
-        kaempferNeu(1, cfg.waffen[1], 350, maxHp),
+        kaempferNeu(0, cfg.waffen[0], sp[0], maxHp, startHoehe(folge[0], sp[0])),
+        kaempferNeu(1, cfg.waffen[1], sp[1], maxHp, startHoehe(folge[0], sp[1])),
       ],
       ereignisse: [],
       schritt: 0,
@@ -73,7 +101,9 @@ const KAMPF = (() => {
   function rundeAufbauen(m) {
     m.arenaId = m.arenaFolge[(m.runde - 1) % m.arenaFolge.length];
     const w = [m.kaempfer[0].waffe, m.kaempfer[1].waffe];
-    m.kaempfer = [kaempferNeu(0, w[0], 130, m.maxHp), kaempferNeu(1, w[1], 350, m.maxHp)];
+    const sp = startPlaetze(m.arenaId);
+    m.kaempfer = [kaempferNeu(0, w[0], sp[0], m.maxHp, startHoehe(m.arenaId, sp[0])),
+                  kaempferNeu(1, w[1], sp[1], m.maxHp, startHoehe(m.arenaId, sp[1]))];
     m.phase = 'countdown'; m.phaseT = 0; m.uhr = 99 * 60;
   }
 
@@ -93,10 +123,21 @@ const KAMPF = (() => {
 
   const ueberlappt = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
 
+  /* Trägt der Untergrund bei dieser Stelle? Der Übungsgegner fragt das,
+     bevor er einen Schritt über die Kante macht. */
+  function traegtBoden(arena, x, y) {
+    if (!arena.abgrund) return true;
+    for (const p of arena.podeste) {
+      if (x >= p.x - 2 && x <= p.x + p.b + 2 && p.y >= y - 4) return true;
+    }
+    return false;
+  }
+
   /* ---------- Boden und Podeste ---------- */
 
   function bodenUnter(arena, x, yAlt, yNeu) {
-    let ziel = BODEN, art = 'boden';
+    // Ohne Boden gibt es nur die Podeste — darunter das Nichts
+    let ziel = arena.abgrund ? Infinity : BODEN, art = 'boden';
     for (const p of arena.podeste) {
       if (x + HALB * 0.6 < p.x || x - HALB * 0.6 > p.x + p.b) continue;
       // nur von oben begehbar
@@ -213,10 +254,17 @@ const KAMPF = (() => {
     const arena = ARENEN.nach_id[m.arenaId];
     f.t++; f.blitz = Math.max(0, f.blitz - 1);
 
+    const schwere = SCHWERKRAFT * (arena.schwerkraft || 1);
+
     if (f.st === 'tot') {
       f.vx *= REIBUNG;
       f.x += f.vx;
-      if (!f.boden) { f.vy += SCHWERKRAFT; f.y += f.vy; if (f.y >= BODEN) { f.y = BODEN; f.vy = 0; f.boden = true; } }
+      if (!f.boden) {
+        f.vy += schwere; f.y += f.vy;
+        if (!arena.abgrund && f.y >= BODEN) { f.y = BODEN; f.vy = 0; f.boden = true; }
+        // Wer abgestürzt ist, fällt nicht endlos weiter — irgendwo ist Schluss
+        if (arena.abgrund && f.y > STURZ_TIEFE + 120) { f.y = STURZ_TIEFE + 120; f.vy = 0; }
+      }
       return;
     }
 
@@ -325,8 +373,9 @@ const KAMPF = (() => {
 
     /* --- Schwerkraft und Boden --- */
     const yAlt = f.y;
-    f.vy += SCHWERKRAFT;
-    if (f.vy > 12) f.vy = 12;
+    f.vy += schwere;
+    const maxFall = arena.maxFall || 12;
+    if (f.vy > maxFall) f.vy = maxFall;
     f.y += f.vy;
     f.x += f.vx;
 
@@ -338,9 +387,18 @@ const KAMPF = (() => {
       f.boden = false;
     }
 
-    // Wände
-    if (f.x < WAND_L + HALB) { f.x = WAND_L + HALB; if (f.vx < 0) f.vx *= -0.2; }
-    if (f.x > WAND_R - HALB) { f.x = WAND_R - HALB; if (f.vx > 0) f.vx *= -0.2; }
+    // Wände — beim Luftkampf gibt es keine, man soll ja herunterfallen können
+    if (arena.abgrund) {
+      f.x = klemm(f.x, -60, BREITE + 60);
+      if (f.y > STURZ_TIEFE) {
+        f.hp = 0; f.st = 'tot'; f.t = 0; f.atk = null; f.vx *= 0.4;
+        m.ereignisse.push({ t: 'sturz', x: f.x, y: HOEHE - 10 });
+        return;
+      }
+    } else {
+      if (f.x < WAND_L + HALB) { f.x = WAND_L + HALB; if (f.vx < 0) f.vx *= -0.2; }
+      if (f.x > WAND_R - HALB) { f.x = WAND_R - HALB; if (f.vx > 0) f.vx *= -0.2; }
+    }
 
     /* --- Ausdauer --- */
     if (f.st !== 'block' && f.st !== 'angriff') {
@@ -449,8 +507,19 @@ const KAMPF = (() => {
     if (m.phase !== 'kampf' || ich.st === 'tot' || gegner.st === 'tot') return e;
 
     const w = WAFFEN[ich.waffe], gw = WAFFEN[gegner.waffe];
+    const arena = ARENEN.nach_id[m.arenaId];
     const dx = gegner.x - ich.x, ab = Math.abs(dx), hin = Math.sign(dx) || 1;
     const bot_t = m.schritt + ich.nr * 37;
+
+    /* Über dem Abgrund zählt nur eins: wieder Boden unter die Füße.
+       Alles andere wird nachrangig, sonst schlägt er im Fallen zu. */
+    if (arena.abgrund && !ich.boden && !traegtBoden(arena, ich.x, ich.y)) {
+      const gross = arena.podeste.reduce((a, b) => (b.b > a.b ? b : a), arena.podeste[0]);
+      const mitte = gross.x + gross.b / 2;
+      if (mitte > ich.x) e.re = 1; else e.li = 1;
+      if (ich.spruenge < w.spruenge && ich.vy > 0) e.sp = 1;   // Doppelsprung als Rettung
+      return e;
+    }
 
     const gegnerHolzAus  = gegner.st === 'angriff' && gegner.atk && gegner.atk.phase === 'vor';
     const gegnerSchwer   = gegnerHolzAus && gegner.atk.typ === 'schwer';
@@ -487,6 +556,14 @@ const KAMPF = (() => {
 
     // gelegentlich ausweichen, damit es nicht zum Stillstand kommt
     if (ab < 22 && (bot_t % 150) < 12) { if (hin > 0) e.li = 1; else e.re = 1; }
+
+    // Nicht über die Kante laufen
+    if (arena.abgrund && ich.boden) {
+      const richtungGeht = (e.re ? 1 : 0) - (e.li ? 1 : 0);
+      if (richtungGeht !== 0 && !traegtBoden(arena, ich.x + richtungGeht * 18, ich.y)) {
+        e.li = 0; e.re = 0;
+      }
+    }
 
     return e;
   }
