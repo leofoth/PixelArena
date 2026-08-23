@@ -342,16 +342,27 @@
       return;
     }
 
-    NETZ.anGegner({ t: 'bereit', wert: true });
+    // Die Waffe reist mit: Wer nie eine anklickt, bleibt bei der
+    // Voreinstellung — der Gastgeber darf darauf nicht ewig warten.
+    NETZ.anGegner({ t: 'bereit', wert: true, waffe: S.meineWaffe });
     pruefeStart();
+  }
+
+  /* Beim Betreten des Waffenbildschirms die eigene Voreinstellung melden,
+     damit der andere von Anfang an sieht, womit man antritt. */
+  function waffenSchirmBetreten() {
+    S.meinBereit = false; S.gegnerBereit = false;
+    S.lage = 'waffen';
+    zeige('s-waffen');
+    if (S.art === 'netz') NETZ.anGegner({ t: 'waffe', waffe: S.meineWaffe });
   }
 
   function pruefeStart() {
     if (S.rolle !== 'gastgeber') return;
-    if (!(S.meinBereit && S.gegnerBereit && S.gegnerWaffe)) return;
+    if (!(S.meinBereit && S.gegnerBereit)) return;
     const cfg = {
       modus: S.plan.modus, arenaId: S.plan.arenaId,
-      waffen: [S.meineWaffe, S.gegnerWaffe],
+      waffen: [S.meineWaffe, S.gegnerWaffe || 'langschwert'],
       namen: [NETZ.N.ich.name, S.gegnerName],
       samen: Math.floor(Math.random() * 1000),
     };
@@ -408,9 +419,8 @@
   }
 
   function nochmal() {
-    S.meinBereit = false; S.gegnerBereit = false;
-    S.lage = 'waffen'; S.m = null;
-    zeige('s-waffen');
+    S.m = null;
+    waffenSchirmBetreten();
   }
 
   /* ============================================================
@@ -555,10 +565,9 @@
           S.art = 'netz'; S.rolle = 'gast';
           S.gegnerCode = e.code; S.gegnerName = e.name;
           S.plan = { modus: e.plan.modus, arenaId: e.plan.arenaId };
-          S.meineNr = 1; S.meinBereit = false; S.gegnerBereit = false; S.gegnerWaffe = null;
+          S.meineNr = 1; S.gegnerWaffe = null;
           NETZ.einladungBeantworten(e.code, true);
-          S.lage = 'waffen';
-          zeige('s-waffen');
+          waffenSchirmBetreten();
         },
       },
       { text: 'ABLEHNEN', tun: () => NETZ.einladungBeantworten(e.code, false, 'abgelehnt') },
@@ -567,9 +576,8 @@
 
   NETZ.N.beim.einladungAntwort = (a) => {
     if (a.ok) {
-      S.meinBereit = false; S.gegnerBereit = false; S.gegnerWaffe = null;
-      S.lage = 'waffen';
-      zeige('s-waffen');
+      S.gegnerWaffe = null;
+      waffenSchirmBetreten();
     } else {
       $('#k-einladen').disabled = false;
       $('#duell-hinweis').textContent = S.gegnerName + ' hat abgelehnt' + (a.grund ? ' (' + a.grund + ')' : '') + '.';
@@ -577,7 +585,11 @@
   };
 
   NETZ.N.beim.gegnerWaffe = (w) => { S.gegnerWaffe = w; gegnerStandSetzen(); pruefeStart(); };
-  NETZ.N.beim.gegnerBereit = () => { S.gegnerBereit = true; gegnerStandSetzen(); pruefeStart(); };
+  NETZ.N.beim.gegnerBereit = (wert, waffe) => {
+    S.gegnerBereit = wert !== false;
+    if (waffe) S.gegnerWaffe = waffe;
+    gegnerStandSetzen(); pruefeStart();
+  };
 
   NETZ.N.beim.start = (cfg) => {
     S.plan = { modus: cfg.modus, arenaId: cfg.arenaId };
@@ -645,9 +657,8 @@
   };
 
   $('#k-uebung-start').onclick = () => {
-    S.meinBereit = false; S.gegnerBereit = false; S.gegnerWaffe = null;
-    S.lage = 'waffen';
-    zeige('s-waffen');
+    S.gegnerWaffe = null;
+    waffenSchirmBetreten();
   };
 
   /* ============================================================

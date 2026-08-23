@@ -214,7 +214,7 @@ const NETZ = (() => {
       }
       case 'einladungAntwort': melden('einladungAntwort', { code, ok: m.ok, grund: m.grund }); break;
       case 'waffe':           melden('gegnerWaffe', m.waffe); break;
-      case 'bereit':          melden('gegnerBereit', m.wert); break;
+      case 'bereit':          melden('gegnerBereit', m.wert, m.waffe); break;
       case 'start':           melden('start', m.cfg); break;
       case 'eingabe':         melden('eingabe', m.e, m.n); break;
       case 'bild':            melden('bild', m); break;
