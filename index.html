@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pixel Arena</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ===================== Spielfeld ===================== -->
+<div id="buehne">
+  <canvas id="schirm" width="480" height="270"></canvas>
+</div>
+
+<!-- ===================== Kopfzeile ===================== -->
+<div id="kopf" class="weg">
+  <span class="marke">PIXEL ARENA</span>
+  <span id="kopf-status" class="status"><i class="punkt"></i><span>verbinde …</span></span>
+</div>
+
+<!-- ===================== Hauptmenü ===================== -->
+<section id="s-menu" class="schirm an">
+  <div class="kasten">
+    <h1>PIXEL<span>ARENA</span></h1>
+    <p class="unter">Zweikampf mit fünf mittelalterlichen Waffen</p>
+
+    <div class="ich">
+      <label>DEIN NAME</label>
+      <input id="name-feld" maxlength="12" spellcheck="false" autocomplete="off">
+      <label>DEINE ID — gib sie deinen Freunden</label>
+      <div class="id-zeile">
+        <code id="meine-id">····-····</code>
+        <button id="id-kopieren" class="klein">KOPIEREN</button>
+      </div>
+    </div>
+
+    <div class="knopfreihe">
+      <button id="k-freunde" class="haupt">FREUNDE &amp; DUELL</button>
+      <button id="k-uebung">ÜBUNG GEGEN DEN COMPUTER</button>
+      <button id="k-hilfe" class="leise">STEUERUNG &amp; REGELN</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Freunde ===================== -->
+<section id="s-freunde" class="schirm">
+  <div class="kasten breit">
+    <h2>FREUNDE</h2>
+
+    <div class="zwei">
+      <div>
+        <label>FREUND ÜBER SEINE ID HINZUFÜGEN</label>
+        <div class="id-zeile">
+          <input id="freund-feld" placeholder="K7QD-3M9F" maxlength="9" spellcheck="false" autocomplete="off">
+          <button id="k-anfragen">ANFRAGEN</button>
+        </div>
+        <p id="freund-hinweis" class="hinweis"></p>
+        <p class="klein-text">Beide müssen Pixel Arena gerade offen haben, damit eine
+          Anfrage ankommt. Danach kennt ihr euch dauerhaft.</p>
+      </div>
+      <div>
+        <label>DEINE ID</label>
+        <div class="id-gross" id="meine-id-2">····-····</div>
+        <p class="klein-text">Diese ID gehört zu diesem Browser. Leerst du die
+          Browserdaten, bekommst du eine neue.</p>
+      </div>
+    </div>
+
+    <div id="anfragen-block" class="weg">
+      <label>OFFENE ANFRAGEN</label>
+      <div id="anfragen-liste" class="liste"></div>
+    </div>
+
+    <label>DEINE FREUNDE</label>
+    <div id="freunde-liste" class="liste"></div>
+
+    <div class="knopfreihe">
+      <button class="zurueck" data-ziel="s-menu">ZURÜCK</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Duell einrichten (Gastgeber) ===================== -->
+<section id="s-duell" class="schirm">
+  <div class="kasten breit">
+    <h2>DUELL GEGEN <span id="duell-gegner">—</span></h2>
+    <p class="unter">Du bist Gastgeber — du bestimmst Arena und Modus.</p>
+
+    <label>MODUS</label>
+    <div id="modus-wahl" class="karten">
+      <button class="karte gewaehlt" data-modus="wankel">
+        <b>WANKEL</b>
+        <span class="zahl">500</span>
+        <em>Ein Kampf, 500 Leben für jeden. Wer zuerst fällt, verliert.
+          Alles auf einer Arena.</em>
+      </button>
+      <button class="karte" data-modus="knockout">
+        <b>KNOCKOUT</b>
+        <span class="zahl">3</span>
+        <em>Bis zu drei Runden mit je 150 Leben. Wer zwei Runden holt,
+          gewinnt — jede Runde auf einer anderen Arena.</em>
+      </button>
+    </div>
+
+    <label>ARENA <small id="arena-hinweis"></small></label>
+    <div id="arena-wahl" class="arenen"></div>
+
+    <div class="knopfreihe">
+      <button id="k-einladen" class="haupt">EINLADUNG SENDEN</button>
+      <button class="zurueck" data-ziel="s-freunde">ZURÜCK</button>
+    </div>
+    <p id="duell-hinweis" class="hinweis"></p>
+  </div>
+</section>
+
+<!-- ===================== Waffenwahl ===================== -->
+<section id="s-waffen" class="schirm">
+  <div class="kasten breit">
+    <h2>WAFFE WÄHLEN</h2>
+    <p class="unter" id="waffen-unter">—</p>
+
+    <div id="waffen-wahl" class="waffen"></div>
+
+    <div class="waffen-fuss">
+      <div class="gegner-stand">
+        <span id="gegner-name">GEGNER</span>
+        <span id="gegner-stand" class="wartet">wählt noch …</span>
+      </div>
+      <div class="knopfreihe">
+        <button id="k-bereit" class="haupt">BEREIT</button>
+        <button id="k-duell-ab" class="leise">ABBRECHEN</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Hilfe ===================== -->
+<section id="s-hilfe" class="schirm">
+  <div class="kasten breit">
+    <h2>STEUERUNG &amp; REGELN</h2>
+
+    <div class="zwei">
+      <div>
+        <label>TASTEN</label>
+        <table class="tasten">
+          <tr><td><kbd>A</kbd> <kbd>D</kbd></td><td>gehen</td></tr>
+          <tr><td><kbd>W</kbd></td><td>springen (Dolche können zweimal)</td></tr>
+          <tr><td><kbd>J</kbd></td><td>leichter Angriff — schnell, wenig Schaden</td></tr>
+          <tr><td><kbd>K</kbd></td><td>schwerer Angriff — langsam, hart</td></tr>
+          <tr><td><kbd>L</kbd></td><td>blocken (gedrückt halten)</td></tr>
+          <tr><td><kbd>Leertaste</kbd></td><td>weiter nach dem Kampf</td></tr>
+        </table>
+        <p class="klein-text">Pfeiltasten funktionieren ebenfalls.</p>
+      </div>
+      <div>
+        <label>WORAUF ES ANKOMMT</label>
+        <ul class="regeln">
+          <li><b>Ausdauer</b> (der gelbe Balken) wird von jedem Angriff und
+            vom Blocken verbraucht. Ist sie leer, fällt deine Deckung und du
+            stehst offen da.</li>
+          <li><b>Blocken</b> hält nur, wenn du in die richtige Richtung
+            schaust. Der Kriegshammer bricht mit dem schweren Schlag durch
+            jede Deckung.</li>
+          <li><b>Parade:</b> Wer Schwert &amp; Schild trägt und im richtigen
+            Moment blockt, lässt den Gegner taumeln.</li>
+          <li><b>Blutungen</b> der Dolche wirken weiter, auch wenn du längst
+            außer Reichweite bist.</li>
+          <li>Podeste sind nur von oben begehbar — von unten springst du
+            hindurch.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="knopfreihe">
+      <button class="zurueck" data-ziel="s-menu">ZURÜCK</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Übung ===================== -->
+<section id="s-uebung" class="schirm">
+  <div class="kasten breit">
+    <h2>ÜBUNG</h2>
+    <p class="unter">Gegen einen Übungsgegner — gut, um die Waffen kennenzulernen.</p>
+
+    <label>MODUS</label>
+    <div id="u-modus-wahl" class="karten">
+      <button class="karte gewaehlt" data-modus="wankel"><b>WANKEL</b><span class="zahl">500</span><em>Ein Kampf, 500 Leben.</em></button>
+      <button class="karte" data-modus="knockout"><b>KNOCKOUT</b><span class="zahl">3</span><em>Drei Runden, drei Arenen.</em></button>
+    </div>
+
+    <label>ARENA</label>
+    <div id="u-arena-wahl" class="arenen"></div>
+
+    <div class="knopfreihe">
+      <button id="k-uebung-start" class="haupt">WAFFE WÄHLEN</button>
+      <button class="zurueck" data-ziel="s-menu">ZURÜCK</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== Meldungen ===================== -->
+<div id="melde-schicht" class="weg">
+  <div class="melde">
+    <h3 id="melde-titel">—</h3>
+    <p id="melde-text">—</p>
+    <div class="knopfreihe" id="melde-knoepfe"></div>
+  </div>
+</div>
+
+<div id="toast" class="weg"></div>
+
+<script src="js/vendor-peerjs.min.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/waffen.js"></script>
+<script src="js/figur.js"></script>
+<script src="js/arenen.js"></script>
+<script src="js/kampf.js"></script>
+<script src="js/anzeige.js"></script>
+<script src="js/netz.js"></script>
+<script src="js/spiel.js"></script>
+</body>
+</html>
