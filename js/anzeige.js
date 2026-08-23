@@ -121,11 +121,6 @@ const ANZEIGE = (() => {
     if (rechts) c.fillRect(x + b - w, y, w, 2); else c.fillRect(x, y, w, 2);
   }
 
-  function waffenSymbol(c, waffeId, team, x, y) {
-    const S = SPR.teile[team];
-    SPR.teilMalen(c, S.waffen[WAFFEN[waffeId].sprite], -Math.PI / 4, x, y);
-  }
-
   function hud(c, m, namen) {
     const A = m.kaempfer[0], B = m.kaempfer[1];
     const hp0 = A.hp / m.maxHp, hp1 = B.hp / m.maxHp;
@@ -278,5 +273,5 @@ const ANZEIGE = (() => {
     }
   }
 
-  return { malen, ereignis, takt, zuruecksetzen, kaempferMalen, balken, grossText, waffenSymbol };
+  return { malen, ereignis, takt, zuruecksetzen, kaempferMalen, balken, grossText };
 })();

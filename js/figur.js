@@ -189,7 +189,6 @@ const FIGUR = (() => {
     return [x + ox * c - oy * s, y + ox * s + oy * c];
   }
 
-  const arbeit = SPR ? null : null;   // wird beim ersten Aufruf angelegt
   let flaeche = null, fctx = null;
 
   function malen(zielCtx, f, waffeId, team, x, y, opts = {}) {
